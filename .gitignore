@@ -1,0 +1,12 @@
+# File temporanei / build
+*.bak
+*.log
+*.tmp
+scratchpad/
+# Output lab (eventuali)
+*.cap
+candump-*.log
+asrep.txt
+tgs.txt
+key.pem
+cert.pem

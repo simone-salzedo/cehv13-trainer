@@ -1,0 +1,26 @@
+# Macchina attaccante del CEHv13 lab: Kali con i tool essenziali (immagine leggera).
+FROM kalilinux/kali-rolling
+ENV DEBIAN_FRONTEND=noninteractive
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      nmap sqlmap hydra nikto whatweb wpscan \
+      smbclient enum4linux nbtscan snmp onesixtyone smtp-user-enum \
+      dnsutils dnsrecon whois traceroute nfs-common net-tools iputils-ping \
+      netcat-traditional curl wget telnet unzip git \
+      python3 python3-impacket \
+      metasploit-framework \
+      responder \
+      dsniff ettercap-text-only yersinia macchanger tcpdump snort can-utils iproute2 \
+      awscli crackmapexec krb5-user ldap-utils aircrack-ng \
+      wordlists ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
+# Strumenti AD aggiuntivi (layer separato = rebuild veloce): script Impacket CLI + netexec
+RUN apt-get update && apt-get install -y --no-install-recommends impacket-scripts netexec \
+    && rm -rf /var/lib/apt/lists/*
+
+# rockyou pronto da usare
+RUN gunzip -k /usr/share/wordlists/rockyou.txt.gz 2>/dev/null || true
+
+WORKDIR /root
+CMD ["sleep", "infinity"]

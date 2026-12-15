@@ -1,0 +1,153 @@
+# CEHv13 Home Lab — rete isolata con attaccante Kali + target vulnerabili.
+# USO DIDATTICO in rete isolata: NON esporre su Internet (app intenzionalmente vulnerabili).
+#
+# Avvio:   .\lab.ps1 up          (oppure: docker compose up -d --build)
+# Shell:   .\lab.ps1 attack      (oppure: docker exec -it ceh-attacker bash)
+# Stop:    .\lab.ps1 down        (oppure: docker compose down)
+#
+# Dal container "attacker" i target si raggiungono PER NOME:
+#   metasploitable  dvwa  mutillidae  juice
+name: cehlab
+
+services:
+
+  # Macchina attaccante: Kali con i tool pronti (nmap, sqlmap, hydra, nikto, enum4linux, impacket...)
+  attacker:
+    build:
+      context: .
+      dockerfile: Dockerfile.attacker
+    container_name: ceh-attacker
+    hostname: attacker
+    cap_add: ["NET_ADMIN", "NET_RAW"]   # per raw socket (nmap SYN scan, ecc.)
+    tty: true
+    stdin_open: true
+    command: sleep infinity
+    networks: [cehlab]
+
+  # Target multi-servizio: FTP 21, SSH 22, HTTP 80, SMB 139/445, MySQL 3306  (login msfadmin/msfadmin)
+  metasploitable:
+    image: tleemcjr/metasploitable2
+    container_name: metasploitable
+    hostname: metasploitable
+    command: ["/bin/sh","-c","/etc/init.d/ssh start 2>/dev/null; /bin/services.sh 2>/dev/null; tail -f /dev/null"]
+    networks: [cehlab]
+
+  # Web app vulnerabile (SQLi, XSS, brute force, command injection). Login: admin / password
+  dvwa:
+    image: vulnerables/web-dvwa
+    container_name: dvwa
+    hostname: dvwa
+    ports: ["8081:80"]       # anche da host: http://localhost:8081
+    networks: [cehlab]
+
+  # Mutillidae / NOWASP (ottima per sqlmap e OWASP ZAP)
+  mutillidae:
+    image: citizenstig/nowasp
+    container_name: mutillidae
+    hostname: mutillidae
+    ports: ["8083:80"]       # anche da host: http://localhost:8083
+    networks: [cehlab]
+
+  # OWASP Juice Shop (web app moderna)
+  juice:
+    image: bkimminich/juice-shop
+    container_name: juice
+    hostname: juice
+    ports: ["8082:3000"]     # anche da host: http://localhost:8082
+    networks: [cehlab]
+
+  # ---- Target extra (profilo "full"): completano SNMP, DNS AXFR, Log4Shell, OpenVAS ----
+
+  # Target SNMP (community public) per il lab di enumerazione SNMP
+  snmptarget:
+    image: polinux/snmpd
+    container_name: snmptarget
+    hostname: snmptarget
+    profiles: ["full"]
+    networks: [cehlab]
+
+  # DNS autoritativo con zone transfer (AXFR) aperto di proposito
+  dns:
+    image: ubuntu/bind9:latest
+    container_name: dns
+    hostname: dns
+    profiles: ["full"]
+    volumes:
+      - ./dns/named.conf.options:/etc/bind/named.conf.options:ro
+      - ./dns/named.conf.local:/etc/bind/named.conf.local:ro
+      - ./dns/db.cehlab.local:/etc/bind/db.cehlab.local:ro
+    networks: [cehlab]
+
+  # App vulnerabile a Log4Shell (CVE-2021-44228) per il lab Web Server / RCE
+  log4shell:
+    image: ghcr.io/christophetd/log4shell-vulnerable-app
+    container_name: log4shell
+    hostname: log4shell
+    profiles: ["full"]
+    ports: ["8888:8080"]
+    networks: [cehlab]
+
+  # AWS finto in locale (LocalStack): per i lab Cloud S3/IAM senza account reale.
+  # Si auto-provisiona un bucket esposto + utente IAM mal configurato.
+  localstack:
+    image: localstack/localstack:2.3.2
+    container_name: localstack
+    hostname: localstack
+    profiles: ["cloud"]
+    environment:
+      - SERVICES=s3,iam,sts
+      - DEBUG=0
+    volumes:
+      - ./cloud/init-s3.sh:/etc/localstack/init/ready.d/init-s3.sh:ro
+    networks: [cehlab]
+
+  # Active Directory DC (Samba, immagine con Heimdal) per i lab System Hacking / LDAP.
+  # Provisiona il dominio CEHLAB.LOCAL e crea account vulnerabili (AS-REP, SPN).
+  samba-dc:
+    image: diegogslomp/samba-ad-dc
+    container_name: samba-dc
+    hostname: dc
+    profiles: ["ad"]
+    cap_add: ["SYS_ADMIN"]
+    security_opt: ["seccomp:unconfined"]
+    environment:
+      - REALM=CEHLAB.LOCAL
+      - DOMAIN=CEHLAB
+      - ADMIN_PASS=Admin123!
+      - DNS_FORWARDER=1.1.1.1
+      - BIND_NETWORK_INTERFACES=false
+    volumes:
+      - ./samba/users.sh:/users.sh:ro
+    command: ["/bin/bash","-c","samba-domain-provision && bash /users.sh; samba -F"]
+    networks: [cehlab]
+
+  # Honeypot SSH/Telnet per il lab Evasion (Snort gira nel Kali, Cowrie e' l'esca)
+  cowrie:
+    image: cowrie/cowrie
+    container_name: cowrie
+    hostname: cowrie
+    profiles: ["full"]
+    networks: [cehlab]
+
+  # OpenVAS / Greenbone per il lab di Vulnerability Analysis.
+  # PESANTE (~2.4 GB RAM + sync feed): profilo separato "scan", avvialo solo quando serve.
+  # NOTA: al primo avvio sincronizza i feed (lungo). UI: https://localhost:9392
+  openvas:
+    image: immauss/openvas
+    container_name: openvas
+    hostname: openvas
+    profiles: ["scan"]
+    ports: ["9392:9392"]
+    environment:
+      - USERNAME=admin
+      - PASSWORD=admin
+    volumes:
+      - openvas-data:/data
+    networks: [cehlab]
+
+networks:
+  cehlab:
+    driver: bridge
+
+volumes:
+  openvas-data:

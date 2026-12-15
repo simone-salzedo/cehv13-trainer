@@ -1,0 +1,5 @@
+zone "cehlab.local" {
+    type master;
+    file "/etc/bind/db.cehlab.local";
+    allow-transfer { any; };      // LAB: AXFR consentito
+};

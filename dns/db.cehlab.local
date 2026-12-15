@@ -1,0 +1,17 @@
+$TTL 604800
+@       IN      SOA     ns1.cehlab.local. admin.cehlab.local. (
+                        3         ; Serial
+                        604800    ; Refresh
+                        86400     ; Retry
+                        2419200   ; Expire
+                        604800 )  ; Negative Cache TTL
+;
+@           IN      NS      ns1.cehlab.local.
+ns1         IN      A       10.10.10.10
+www         IN      A       10.10.10.20
+mail        IN      A       10.10.10.25
+vpn         IN      A       10.10.10.30
+dev         IN      A       10.10.10.40
+intranet    IN      A       10.10.10.50
+fileserver  IN      A       10.10.10.60
+dc01        IN      A       10.10.10.10
