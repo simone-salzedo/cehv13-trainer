@@ -1,0 +1,18 @@
+# Normalizzazione fine-riga per far funzionare il repo clonato su qualsiasi PC.
+* text=auto
+
+# File consumati da Linux/container -> SEMPRE LF
+*.sh            text eol=lf
+*.yml           text eol=lf
+*.yaml          text eol=lf
+Dockerfile*     text eol=lf
+dns/*           text eol=lf
+named.conf.*    text eol=lf
+*.local         text eol=lf
+Vagrantfile     text eol=lf
+*.html          text eol=lf
+*.json          text eol=lf
+
+# Script Windows -> CRLF
+*.ps1           text eol=crlf
+*.bat           text eol=crlf
