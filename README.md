@@ -13,7 +13,17 @@ Il quiz è un **unico file autosufficiente**, senza installazione.
 - **Scarica solo** [`ceh-trainer.html`](ceh-trainer.html) (su GitHub: tasto *Download raw file*), oppure prendilo dalla [Release](../../releases/latest).
 - **Doppio clic** sul file → si apre nel browser.
 
-Contiene: **1019 domande** su 19+ aree, modalità **Drill** (allenamento a ciclo) ed **Esame** (125 domande, soglia ~70%), spiegazioni in italiano. Nessun server, nessuna connessione richiesta.
+Contiene: **1103 domande** su 29 aree, modalità **Drill** (allenamento a ciclo) ed **Esame** (125 domande, soglia ~70%), spiegazioni in italiano. Nessun server, nessuna connessione richiesta.
+
+---
+
+## 📱 App Android (quiz + flashcard, offline)
+
+App nativa da **installare sul telefono** per studiare ovunque.
+
+- Scarica **`CEHv13-Study.apk`** dalla [Release](../../releases/latest) → aprilo sul telefono → consenti *"installa da origini sconosciute"*.
+- Contiene: **Quiz** (1103 domande + Esame 125), **Flashcard** (387 carte con ripetizione dilazionata tipo Leitner), **Studio** per categoria, **Progressi** con streak. Tutto **offline**.
+- Sorgente in `android-app/` (progetto Gradle + WebView). È anche una **PWA** installabile dal browser.
 
 ---
 

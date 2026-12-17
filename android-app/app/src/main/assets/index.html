@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0d1117">
+<link rel="manifest" href="manifest.webmanifest">
+<title>CEHv13 Study</title>
+<style>
+:root{--bg:#0d1117;--panel:#161b22;--panel2:#1c2330;--bd:#30363d;--fg:#e6edf3;--mut:#8b949e;--acc:#2f81f7;--ok:#3fb950;--bad:#f85149;--warn:#d29922;--nav:72px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{font-family:system-ui,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--fg);font-size:16px;overscroll-behavior:none}
+#app{padding:14px 14px calc(var(--nav) + env(safe-area-inset-bottom) + 14px);max-width:640px;margin:0 auto}
+h1{font-size:19px;margin:6px 0 2px}
+h2{font-size:17px;margin:14px 0 8px}
+.mut{color:var(--mut)}
+.card{background:var(--panel);border:1px solid var(--bd);border-radius:14px;padding:16px;margin-bottom:12px}
+button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid var(--bd);background:var(--panel2);color:var(--fg);padding:13px 14px;width:100%}
+button:active{transform:scale(.99)}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+.row{display:flex;gap:10px}
+.row>*{flex:1}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.opt{display:block;width:100%;text-align:left;margin:9px 0;padding:14px;border-radius:11px;border:1px solid var(--bd);background:var(--panel2);font-size:15.5px}
+.opt .k{display:inline-block;width:24px;font-weight:800;color:var(--mut)}
+.opt.correct{border-color:var(--ok);background:rgba(63,185,80,.14)}
+.opt.wrong{border-color:var(--bad);background:rgba(248,81,73,.14)}
+.expl{margin-top:12px;padding:13px;border-left:3px solid var(--acc);background:var(--panel2);border-radius:0 10px 10px 0;font-size:14.5px;line-height:1.5}
+.pill{display:inline-block;font-size:12px;padding:3px 9px;border-radius:11px;border:1px solid var(--bd);color:var(--mut)}
+.bar{height:8px;background:var(--panel2);border-radius:5px;overflow:hidden;margin:10px 0}
+.bar>i{display:block;height:100%;background:var(--acc)}
+.big{font-size:44px;font-weight:800}
+.chipbar{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:10px}
+.chip{flex:0 0 auto;padding:8px 13px;border-radius:20px;border:1px solid var(--bd);background:var(--panel2);font-size:14px;width:auto}
+.chip.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.flash{min-height:260px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:21px;line-height:1.4;padding:26px;border-radius:16px;background:var(--panel);border:1px solid var(--bd)}
+.flash small{display:block;color:var(--mut);font-size:13px;margin-top:14px}
+nav{position:fixed;left:0;right:0;bottom:0;height:calc(var(--nav) + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);background:var(--panel);border-top:1px solid var(--bd);display:flex;z-index:20}
+nav button{width:100%;height:var(--nav);border:0;background:none;border-radius:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--mut);font-size:11px;padding:0}
+nav button.on{color:var(--acc)}
+nav .ic{font-size:22px;line-height:1}
+.center{text-align:center}
+a.link{color:var(--acc)}
+input[type=number]{width:100%;font:inherit;background:var(--panel2);color:var(--fg);border:1px solid var(--bd);border-radius:10px;padding:12px;text-align:center}
+.listitem{display:flex;justify-content:space-between;align-items:center;padding:14px;border:1px solid var(--bd);border-radius:11px;background:var(--panel2);margin-bottom:9px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<nav id="nav"></nav>
+
+<script src="cehdata.js"></script>
+<script>
+const BANK=(window.CEH&&window.CEH.bank)||[];
+const FLASH=(window.CEH&&window.CEH.flash)||[];
+const MODS=[...new Set(BANK.map(q=>q.m))].sort();
+const FCATS=[...new Set(FLASH.map(f=>f.c))];
+const LS="ceh_mobile_v1";
+let S=JSON.parse(localStorage.getItem(LS)||"{}");
+S.seen=S.seen||0;S.correct=S.correct||0;S.mod=S.mod||{};S.fc=S.fc||{};S.streakDay=S.streakDay||null;S.streak=S.streak||0;
+function save(){localStorage.setItem(LS,JSON.stringify(S));}
+function markDay(){const d=new Date().toDateString();if(S.streakDay!==d){const y=new Date(Date.now()-864e5).toDateString();S.streak=(S.streakDay===y)?S.streak+1:1;S.streakDay=d;save();}}
+const app=document.getElementById('app');
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+let TAB='quiz';
+const TABS=[['quiz','📝','Quiz'],['flash','🃏','Flashcard'],['study','📚','Studio'],['prog','📊','Progressi']];
+function renderNav(){document.getElementById('nav').innerHTML=TABS.map(([id,ic,l])=>`<button class="${TAB===id?'on':''}" onclick="go('${id}')"><span class="ic">${ic}</span>${l}</button>`).join('');}
+function go(t){TAB=t;renderNav();({quiz:quizHome,flash:flashHome,study:studyHome,prog:progHome}[t])();window.scrollTo(0,0);}
+
+/* ---------------- QUIZ ---------------- */
+function quizHome(){
+  app.innerHTML=`<h1>📝 Quiz</h1><p class="mut">${BANK.length} domande · scegli un'area o fai una sessione casuale.</p>
+   <div class="card"><button class="pri" onclick="startQuiz('__ALL__')">🎲 Sessione casuale (tutte)</button>
+     <button style="margin-top:10px" onclick="startExam()">⏱️ Esame (125 domande)</button></div>
+   <h2>Per area</h2>
+   ${MODS.map(m=>{const n=BANK.filter(q=>q.m===m).length;const mm=S.mod[m]||{s:0,c:0};const pct=mm.s?Math.round(mm.c/mm.s*100):0;
+     return `<div class="listitem" onclick="startQuiz('${m.replace(/'/g,"\\'")}')"><div><b>${m}</b><br><span class="mut" style="font-size:13px">${n} domande · ${pct}% ok</span></div><span class="mut">›</span></div>`;}).join('')}`;
+}
+let Q={list:[],i:0,ans:false};
+function startQuiz(m){Q.m=m;Q.list=shuffle(m==='__ALL__'?BANK:BANK.filter(q=>q.m===m));Q.i=0;drawQ();}
+function drawQ(){markDay();const q=Q.list[Q.i%Q.list.length];Q.cur=q;Q.ans=false;
+  app.innerHTML=`<div class="row" style="align-items:center"><button style="flex:0 0 auto;width:auto" onclick="quizHome()">‹ Aree</button><span class="pill" style="margin-left:auto">${q.m}</span></div>
+   <div class="card" style="margin-top:10px"><div style="font-weight:700;font-size:17px;margin-bottom:10px">${q.q}</div>
+   <div id="opts">${q.o.map((o,k)=>`<button class="opt" data-k="${k}" onclick="ansQ(${k})"><span class="k">${String.fromCharCode(65+k)}</span>${o}</button>`).join('')}</div>
+   <div id="ex"></div></div>
+   <button class="pri" onclick="drawQ.next()" id="nextb" style="display:none">Prossima →</button>`;
+  drawQ.next=()=>{Q.i++;drawQ();};
+}
+function ansQ(k){if(Q.ans)return;Q.ans=true;const q=Q.cur;
+  S.seen++;S.mod[q.m]=S.mod[q.m]||{s:0,c:0};S.mod[q.m].s++;
+  const ok=k===q.a;if(ok){S.correct++;S.mod[q.m].c++;}save();
+  document.querySelectorAll('#opts .opt').forEach(b=>{b.onclick=null;const i=+b.dataset.k;if(i===q.a)b.classList.add('correct');if(i===k&&!ok)b.classList.add('wrong');});
+  document.getElementById('ex').innerHTML=`<div class="expl"><b>${ok?'✅ Corretto':'❌ Errato'}</b> — Risposta: <b>${String.fromCharCode(65+q.a)}</b><br>${q.e}</div>`;
+  document.getElementById('nextb').style.display='block';
+}
+/* Esame */
+let E=null;
+function startExam(){const n=Math.min(125,BANK.length);E={q:shuffle(BANK).slice(0,n),i:0,a:{},t:Date.now()};drawExam();}
+function drawExam(){const it=E.q[E.i];
+  app.innerHTML=`<div class="row" style="align-items:center"><span class="pill">ESAME</span><span class="mut" style="margin-left:auto">${Object.keys(E.a).length}/${E.q.length} · ${E.i+1}</span></div>
+   <div class="card" style="margin-top:10px"><div style="font-weight:700;font-size:17px;margin-bottom:10px">${it.q}</div>
+   ${it.o.map((o,k)=>`<button class="opt ${E.a[E.i]===k?'correct':''}" onclick="E.a[${E.i}]=${k};drawExam()"><span class="k">${String.fromCharCode(65+k)}</span>${o}</button>`).join('')}</div>
+   <div class="row"><button onclick="if(E.i>0){E.i--;drawExam()}">‹</button><button onclick="if(E.i<E.q.length-1){E.i++;drawExam()}">›</button></div>
+   <button class="pri" style="margin-top:10px" onclick="finishExam()">Consegna e correggi</button>`;
+}
+function finishExam(){let ok=0;const rows=E.q.map((q,idx)=>{const p=E.a[idx];const good=p===q.a;if(good)ok++;S.seen++;if(good)S.correct++;
+  return `<div class="card"><div><b>${idx+1}.</b> ${q.q}</div><div style="font-size:14px;margin-top:6px"><span style="color:${good?'var(--ok)':'var(--bad)'}">Tua: ${p==null?'—':String.fromCharCode(65+p)}</span> · Giusta: <b>${String.fromCharCode(65+q.a)}</b></div><div class="expl" style="margin-top:8px">${q.e}</div></div>`;}).join('');
+  save();const pct=Math.round(ok/E.q.length*100);const min=Math.round((Date.now()-E.t)/60000);
+  app.innerHTML=`<div class="card center"><h2>Risultato</h2><div class="big" style="color:${pct>=70?'var(--ok)':'var(--bad)'}">${pct}%</div><p class="mut">${ok}/${E.q.length} · ~${min} min · soglia 70% ${pct>=70?'→ PASS ✅':''}</p><button class="pri" onclick="startExam()">↻ Nuovo esame</button></div><h2>Revisione</h2>${rows}`;
+}
+
+/* ---------------- FLASHCARD (ripetizione dilazionata, Leitner) ---------------- */
+const BOX_DAYS=[0,1,3,7,16];
+let F={cat:'__ALL__',deck:[],i:0,flipped:false};
+function dueList(cat){const now=Date.now();return FLASH.map((f,i)=>({f,i})).filter(x=>(cat==='__ALL__'||x.f.c===cat)).filter(x=>{const st=S.fc[x.i];return !st||!st.due||st.due<=now;});}
+function flashHome(){
+  const due=dueList('__ALL__').length;const known=Object.values(S.fc).filter(s=>s.box>=5).length;
+  app.innerHTML=`<h1>🃏 Flashcard</h1><p class="mut">${FLASH.length} carte · ripetizione dilazionata. Da ripassare oggi: <b>${due}</b> · padroneggiate: <b>${known}</b></p>
+   <div class="chipbar">${['__ALL__',...FCATS].map(c=>`<button class="chip ${F.cat===c?'on':''}" onclick="setCat('${c}')">${c==='__ALL__'?'Tutte':c}</button>`).join('')}</div>
+   <div class="card"><button class="pri" onclick="startDeck(true)">▶ Ripassa le dovute (${dueList(F.cat).length})</button>
+     <button style="margin-top:10px" onclick="startDeck(false)">🔀 Tutte le carte di questa categoria</button></div>
+   <p class="mut center" style="font-size:13px">Tocca la carta per girarla, poi segna «Sapevo» o «Non so».</p>`;
+}
+function setCat(c){F.cat=c;flashHome();}
+function startDeck(onlyDue){let pool=FLASH.map((f,i)=>({f,i})).filter(x=>F.cat==='__ALL__'||x.f.c===F.cat);
+  if(onlyDue){const d=dueList(F.cat);pool=d.length?d:pool;}
+  F.deck=shuffle(pool);F.i=0;drawCard();}
+function drawCard(){markDay();if(!F.deck.length){flashHome();return;}const {f,i}=F.deck[F.i%F.deck.length];F.flipped=false;F.cur=i;
+  app.innerHTML=`<div class="row" style="align-items:center"><button style="flex:0 0 auto;width:auto" onclick="flashHome()">‹</button><span class="pill" style="margin-left:auto">${f.c} · ${(F.i%F.deck.length)+1}/${F.deck.length}</span></div>
+   <div class="flash" id="fc" onclick="flip()" style="margin-top:12px"><div><span id="fctext">${f.f}</span><small id="fchint">tocca per girare</small></div></div>
+   <div id="fcbtns" style="margin-top:14px"></div>`;
+}
+function flip(){const {f}=F.deck[F.i%F.deck.length];F.flipped=!F.flipped;
+  document.getElementById('fctext').innerHTML=F.flipped?f.b:f.f;
+  document.getElementById('fchint').textContent=F.flipped?f.c:'tocca per girare';
+  document.getElementById('fcbtns').innerHTML=F.flipped?`<div class="row"><button onclick="gradeCard(false)" style="border-color:var(--bad);color:var(--bad)">Non so</button><button class="pri" onclick="gradeCard(true)">Sapevo</button></div>`:'';
+}
+function gradeCard(known){const i=F.cur;const st=S.fc[i]||{box:1};st.box=known?Math.min(5,(st.box||1)+1):1;
+  st.due=Date.now()+BOX_DAYS[st.box-1]*864e5;S.fc[i]=st;save();F.i++;drawCard();}
+
+/* ---------------- STUDIO (ripasso per argomento) ---------------- */
+function studyHome(){
+  app.innerHTML=`<h1>📚 Studio</h1><p class="mut">Schede di ripasso rapido per categoria. Leggi, poi mettiti alla prova con quiz e flashcard.</p>
+   ${FCATS.map(c=>{const n=FLASH.filter(f=>f.c===c).length;return `<div class="listitem" onclick="studyCat('${c}')"><div><b>${c}</b><br><span class="mut" style="font-size:13px">${n} schede</span></div><span class="mut">›</span></div>`;}).join('')}
+   <div class="listitem" onclick="go('quiz')"><div><b>Vai ai quiz per modulo</b></div><span class="mut">›</span></div>`;
+}
+function studyCat(c){const items=FLASH.filter(f=>f.c===c);
+  app.innerHTML=`<div class="row" style="align-items:center"><button style="flex:0 0 auto;width:auto" onclick="studyHome()">‹ Categorie</button><span class="pill" style="margin-left:auto">${c}</span></div>
+   <h2>${c} — ${items.length} schede</h2>
+   ${items.map(f=>`<div class="card" style="padding:13px"><b>${f.f.replace(/\?$/,'')}</b><div class="mut" style="margin-top:5px;font-size:14.5px">${f.b}</div></div>`).join('')}`;
+}
+
+/* ---------------- PROGRESSI ---------------- */
+function progHome(){const pct=S.seen?Math.round(S.correct/S.seen*100):0;
+  const fcLevels=[0,0,0,0,0];Object.values(S.fc).forEach(s=>{if(s.box)fcLevels[s.box-1]++;});
+  const mastered=fcLevels[4];const touched=Object.keys(S.fc).length;
+  app.innerHTML=`<h1>📊 Progressi</h1>
+   <div class="card center"><div class="big">${pct}%</div><p class="mut">${S.correct}/${S.seen} risposte corrette · 🔥 streak ${S.streak} giorni</p><div class="bar"><i style="width:${pct}%"></i></div></div>
+   <div class="card"><b>Flashcard</b><p class="mut" style="margin:6px 0">Padroneggiate ${mastered}/${FLASH.length} · in studio ${touched}</p>
+     <div class="bar"><i style="width:${FLASH.length?Math.round(mastered/FLASH.length*100):0}%"></i></div></div>
+   <h2>Per area (quiz)</h2>
+   ${MODS.filter(m=>S.mod[m]&&S.mod[m].s).map(m=>{const mm=S.mod[m];const p=Math.round(mm.c/mm.s*100);return `<div class="listitem"><div><b>${m}</b><br><span class="mut" style="font-size:13px">${mm.c}/${mm.s}</span></div><b style="color:${p>=70?'var(--ok)':'var(--warn)'}">${p}%</b></div>`;}).join('')||'<p class="mut">Nessun quiz ancora. Inizia dalla scheda Quiz!</p>'}
+   <button style="margin-top:14px" onclick="if(confirm('Azzerare tutti i progressi?')){localStorage.removeItem('${LS}');location.reload();}">↺ Azzera progressi</button>`;
+}
+
+renderNav();go('quiz');
+if(location.protocol.indexOf('http')===0 && 'serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{});}
+</script>
+</body>
+</html>

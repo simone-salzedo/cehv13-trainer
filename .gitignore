@@ -10,3 +10,14 @@ asrep.txt
 tgs.txt
 key.pem
 cert.pem
+
+# Materiale del corso (copyright, non pubblicare)
+*.pdf
+
+# Android build
+android-app/.gradle/
+android-app/build/
+android-app/app/build/
+android-app/local.properties
+android-app/.idea/
+*.apk
