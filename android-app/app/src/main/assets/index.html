@@ -69,7 +69,8 @@ function toggleBm(){const q=Q.cur;if(!q)return;if(S.bm[q.q])delete S.bm[q.q];els
 let TAB='quiz';
 const TABS=[['quiz','📝','Quiz'],['flash','🃏','Flashcard'],['study','📚','Studio'],['prog','📊','Progressi']];
 function renderNav(){document.getElementById('nav').innerHTML=TABS.map(([id,ic,l])=>`<button class="${TAB===id?'on':''}" onclick="go('${id}')"><span class="ic">${ic}</span>${l}</button>`).join('');}
-function go(t){TAB=t;renderNav();({quiz:quizHome,flash:flashHome,study:studyHome,prog:progHome}[t])();window.scrollTo(0,0);}
+function go(t){if(E&&E.timer){clearInterval(E.timer);E.timer=null;}TAB=t;renderNav();({quiz:quizHome,flash:flashHome,study:studyHome,prog:progHome}[t])();window.scrollTo(0,0);}
+function fmtT(ms){ms=Math.max(0,ms);const s=Math.floor(ms/1000);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),se=s%60;return (h?h+':':'')+String(m).padStart(2,'0')+':'+String(se).padStart(2,'0');}
 
 /* ---------------- QUIZ ---------------- */
 function quizHome(){
@@ -85,7 +86,7 @@ function quizHome(){
 }
 let Q={list:[],i:0,ans:false};
 function startQuiz(m){Q.m=m;let p=m==='__ALL__'?BANK:(m==='__WRONG__'?BANK.filter(q=>S.wrong[q.q]):(m==='__BM__'?BANK.filter(q=>S.bm[q.q]):BANK.filter(q=>q.m===m)));Q.list=shuffle(p);Q.i=0;if(!Q.list.length){alert(m==='__BM__'?'Nessun segnalibro: aggiungine toccando 🔲 su una domanda.':'Nessun errore da ripassare: ottimo lavoro! 🎉');quizHome();return;}drawQ();}
-function drawQ(){markDay();const q=Q.list[Q.i%Q.list.length];Q.cur=q;Q.ans=false;
+function drawQ(){markDay();const q=Q.list[Q.i%Q.list.length];Q.cur=q;Q.ans=false;Q.t0=Date.now();
   app.innerHTML=`<div class="row" style="align-items:center"><button style="flex:0 0 auto;width:auto" onclick="quizHome()">‹ Aree</button><button id="bmbtn" style="flex:0 0 auto;width:auto;margin-left:auto" onclick="toggleBm()">${S.bm[q.q]?'🔖':'🔲'}</button><span class="pill">${q.m}</span></div>
    <div class="card" style="margin-top:10px"><div style="font-weight:700;font-size:17px;margin-bottom:10px">${q.q}</div>
    <div id="opts">${q.o.map((o,k)=>`<button class="opt" data-k="${k}" onclick="ansQ(${k})"><span class="k">${String.fromCharCode(65+k)}</span>${o}</button>`).join('')}</div>
@@ -95,7 +96,9 @@ function drawQ(){markDay();const q=Q.list[Q.i%Q.list.length];Q.cur=q;Q.ans=false
 }
 function ansQ(k){if(Q.ans)return;Q.ans=true;const q=Q.cur;
   S.seen++;S.mod[q.m]=S.mod[q.m]||{s:0,c:0};S.mod[q.m].s++;
-  const ok=k===q.a;if(ok){S.correct++;S.mod[q.m].c++;delete S.wrong[q.q];}else{S.wrong[q.q]=1;}save();
+  const ok=k===q.a;if(ok){S.correct++;S.mod[q.m].c++;delete S.wrong[q.q];}else{S.wrong[q.q]=1;}
+  const dt=Date.now()-(Q.t0||Date.now());if(dt>300&&dt<120000){S.timeSum=(S.timeSum||0)+dt;S.timeN=(S.timeN||0)+1;}
+  save();
   document.querySelectorAll('#opts .opt').forEach(b=>{b.onclick=null;const i=+b.dataset.k;if(i===q.a)b.classList.add('correct');if(i===k&&!ok)b.classList.add('wrong');});
   document.getElementById('ex').innerHTML=`<div class="expl"><b>${ok?'✅ Corretto':'❌ Errato'}</b> — Risposta: <b>${String.fromCharCode(65+q.a)}</b><br>${q.e}</div><button style="margin-top:8px" onclick="speakCur()">🔊 Ascolta spiegazione</button>`;
   document.getElementById('nextb').style.display='block';
@@ -120,15 +123,16 @@ function startExam(weighted){let qs;
     Object.keys(EXAM_W).forEach(a=>{qs=qs.concat(shuffle(byA[a]||[]).slice(0,EXAM_W[a]));});
     qs=shuffle(qs);}
   else {qs=shuffle(BANK).slice(0,Math.min(125,BANK.length));}
-  E={q:qs,i:0,a:{},t:Date.now()};drawExam();}
+  E={q:qs,i:0,a:{},t:Date.now(),deadline:Date.now()+4*3600*1000};E.timer=setInterval(tickExam,1000);drawExam();}
+function tickExam(){if(!E)return;const left=E.deadline-Date.now();const el=document.getElementById('extimer');if(el)el.textContent='⏱ '+fmtT(left);if(left<=0){clearInterval(E.timer);E.timer=null;finishExam();}}
 function drawExam(){const it=E.q[E.i];
-  app.innerHTML=`<div class="row" style="align-items:center"><span class="pill">ESAME</span><span class="mut" style="margin-left:auto">${Object.keys(E.a).length}/${E.q.length} · ${E.i+1}</span></div>
+  app.innerHTML=`<div class="row" style="align-items:center"><span class="pill">ESAME</span><span class="pill" id="extimer" style="margin-left:auto">⏱ ${fmtT(E.deadline-Date.now())}</span><span class="mut" style="margin-left:10px">${Object.keys(E.a).length}/${E.q.length}</span></div>
    <div class="card" style="margin-top:10px"><div style="font-weight:700;font-size:17px;margin-bottom:10px">${it.q}</div>
    ${it.o.map((o,k)=>`<button class="opt ${E.a[E.i]===k?'correct':''}" onclick="E.a[${E.i}]=${k};drawExam()"><span class="k">${String.fromCharCode(65+k)}</span>${o}</button>`).join('')}</div>
    <div class="row"><button onclick="if(E.i>0){E.i--;drawExam()}">‹</button><button onclick="if(E.i<E.q.length-1){E.i++;drawExam()}">›</button></div>
    <button class="pri" style="margin-top:10px" onclick="finishExam()">Consegna e correggi</button>`;
 }
-function finishExam(){let ok=0;const rows=E.q.map((q,idx)=>{const p=E.a[idx];const good=p===q.a;if(good)ok++;S.seen++;if(good){S.correct++;delete S.wrong[q.q];}else{S.wrong[q.q]=1;}
+function finishExam(){if(E&&E.timer){clearInterval(E.timer);E.timer=null;}let ok=0;const rows=E.q.map((q,idx)=>{const p=E.a[idx];const good=p===q.a;if(good)ok++;S.seen++;if(good){S.correct++;delete S.wrong[q.q];}else{S.wrong[q.q]=1;}
   return `<div class="card"><div><b>${idx+1}.</b> ${q.q}</div><div style="font-size:14px;margin-top:6px"><span style="color:${good?'var(--ok)':'var(--bad)'}">Tua: ${p==null?'—':String.fromCharCode(65+p)}</span> · Giusta: <b>${String.fromCharCode(65+q.a)}</b></div><div class="expl" style="margin-top:8px">${q.e}</div></div>`;}).join('');
   save();const pct=Math.round(ok/E.q.length*100);const min=Math.round((Date.now()-E.t)/60000);
   app.innerHTML=`<div class="card center"><h2>Risultato</h2><div class="big" style="color:${pct>=70?'var(--ok)':'var(--bad)'}">${pct}%</div><p class="mut">${ok}/${E.q.length} · ~${min} min · soglia 70% ${pct>=70?'→ PASS ✅':''}</p><button class="pri" onclick="startExam()">↻ Nuovo esame</button></div><h2>Revisione</h2>${rows}`;
@@ -182,11 +186,11 @@ function studyCat(c){const items=FLASH.filter(f=>f.c===c);
 }
 
 /* ---------------- PROGRESSI ---------------- */
-function progHome(){const pct=S.seen?Math.round(S.correct/S.seen*100):0;
+function progHome(){const pct=S.seen?Math.round(S.correct/S.seen*100):0;const avg=S.timeN?(S.timeSum/S.timeN/1000).toFixed(1)+'s':'—';
   const fcLevels=[0,0,0,0,0];Object.values(S.fc).forEach(s=>{if(s.box)fcLevels[s.box-1]++;});
   const mastered=fcLevels[4];const touched=Object.keys(S.fc).length;
   app.innerHTML=`<h1>📊 Progressi</h1>
-   <div class="card center"><div class="big">${pct}%</div><p class="mut">${S.correct}/${S.seen} risposte corrette · 🔥 streak ${S.streak} giorni</p><div class="bar"><i style="width:${pct}%"></i></div></div>
+   <div class="card center"><div class="big">${pct}%</div><p class="mut">${S.correct}/${S.seen} risposte corrette · 🔥 streak ${S.streak} giorni · ⏱ ${avg}/domanda</p><div class="bar"><i style="width:${pct}%"></i></div></div>
    <div class="card"><b>Flashcard</b><p class="mut" style="margin:6px 0">Padroneggiate ${mastered}/${FLASH.length} · in studio ${touched}</p>
      <div class="bar"><i style="width:${FLASH.length?Math.round(mastered/FLASH.length*100):0}%"></i></div></div>
    <h2>Per area (quiz)</h2>

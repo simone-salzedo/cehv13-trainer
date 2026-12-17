@@ -754,7 +754,7 @@ function refreshStat(){
 }
 const app=document.getElementById('app');
 function setNav(id){['nHome','nQuiz','nExam','nLab','nSetup'].forEach(n=>document.getElementById(n).classList.remove('active'));if(id)document.getElementById(id).classList.add('active');}
-function go(v,a){({home,drillMenu,examMenu,labs,setup}[v]||(()=>{}))(a); if(v==='lab')labView(a); if(v==='drill')drill(a); if(v==='exam')startExam(a);}
+function go(v,a){if(EX&&EX.timer&&v!=='exam'){clearInterval(EX.timer);EX.timer=null;}({home,drillMenu,examMenu,labs,setup}[v]||(()=>{}))(a); if(v==='lab')labView(a); if(v==='drill')drill(a); if(v==='exam')startExam(a);}
 
 /* ---- Home ---- */
 function home(){
@@ -839,17 +839,16 @@ function areaOf(m){
   return 'Governance';
 }
 let EX=null;
-function startExam(n){
-  setNav('nExam'); n=n||125;
-  EX={q:shuffle(BANK).slice(0,n),i:0,ans:{},start:Date.now()};
-  renderExam();
-}
+function fmtT(ms){ms=Math.max(0,ms);const s=Math.floor(ms/1000);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),se=s%60;return (h?h+':':'')+String(m).padStart(2,'0')+':'+String(se).padStart(2,'0');}
+function beginExam(qs){if(EX&&EX.timer)clearInterval(EX.timer);EX={q:qs,i:0,ans:{},start:Date.now(),deadline:Date.now()+4*3600*1000};EX.timer=setInterval(tickExamD,1000);renderExam();}
+function tickExamD(){if(!EX)return;const left=EX.deadline-Date.now();const el=document.getElementById('extimer');if(el)el.textContent='⏱ '+fmtT(left);if(left<=0){clearInterval(EX.timer);EX.timer=null;examFinish();}}
+function startExam(n){setNav('nExam');n=n||125;beginExam(shuffle(BANK).slice(0,n));}
 function weightedExam(){setNav('nExam');let qs=[];const byA={};BANK.forEach(q=>{const a=areaOf(q.m);(byA[a]=byA[a]||[]).push(q);});
   Object.keys(EXAM_W).forEach(a=>{qs=qs.concat(shuffle(byA[a]||[]).slice(0,EXAM_W[a]));});
-  EX={q:shuffle(qs),i:0,ans:{},start:Date.now()};renderExam();}
+  beginExam(shuffle(qs));}
 function renderExam(){
   const item=EX.q[EX.i];
-  app.innerHTML=`<div class="row"><span class="pill">ESAME</span><span class="spacer"></span><span class="mut">Risposte: ${Object.keys(EX.ans).length}/${EX.q.length}</span></div>
+  app.innerHTML=`<div class="row"><span class="pill">ESAME</span><span class="pill" id="extimer">⏱ ${fmtT(EX.deadline-Date.now())}</span><span class="spacer"></span><span class="mut">Risposte: ${Object.keys(EX.ans).length}/${EX.q.length}</span></div>
    <div class="card"><div class="q-head"><span>Domanda ${EX.i+1} / ${EX.q.length}</span><span>${item.m}</span></div>
      <div style="font-weight:600;font-size:16px;margin-bottom:12px">${item.q}</div>
      <div>${item.o.map((o,k)=>`<button class="opt ${EX.ans[EX.i]===k?'sel':''}" onclick="EX.ans[${EX.i}]=${k};renderExam()"><span class="k">${String.fromCharCode(65+k)}</span>${o}</button>`).join("")}</div>
@@ -860,6 +859,7 @@ function renderExam(){
      </div></div>`;
 }
 function examFinish(){
+  if(EX&&EX.timer){clearInterval(EX.timer);EX.timer=null;}
   let ok=0;const rows=EX.q.map((q,idx)=>{const p=EX.ans[idx];const good=p===q.a;if(good){ok++;delete store.wrong[q.q];}else{store.wrong[q.q]=1;}
     return `<div class="step"><div><b>${idx+1}.</b> ${q.q}</div>
       <div style="margin-top:6px;font-size:13.5px"><span style="color:${good?'var(--ok)':'var(--bad)'}">Tua: ${p==null?'—':String.fromCharCode(65+p)}</span> · Corretta: <b>${String.fromCharCode(65+q.a)}</b></div>
