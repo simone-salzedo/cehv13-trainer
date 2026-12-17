@@ -744,7 +744,8 @@ const LABS=[
 /* ========================= STATE ========================= */
 const LS="ceh_trainer_v2";
 let store=JSON.parse(localStorage.getItem(LS)||"{}");
-store.seen=store.seen||0; store.correct=store.correct||0; store.wrong=store.wrong||{};
+store.seen=store.seen||0; store.correct=store.correct||0; store.wrong=store.wrong||{}; store.bm=store.bm||{};
+function speak(t){t=(t||'').replace(/<[^>]+>/g,' ');try{if(window.speechSynthesis){const u=new SpeechSynthesisUtterance(t);u.lang='it-IT';speechSynthesis.cancel();speechSynthesis.speak(u);}}catch(e){}}
 function save(){localStorage.setItem(LS,JSON.stringify(store));refreshStat();}
 function refreshStat(){
   document.getElementById('poolTag').textContent=BANK.length+" domande";
@@ -783,18 +784,21 @@ function drillMenu(){
   app.innerHTML=`<h2>Drill — allenamento a ciclo</h2>
     <p class="mut">Domande casuali infinite con feedback immediato. Scegli un'area o tutte.</p>
     <div class="row" style="margin-bottom:14px"><button class="pri" onclick="go('drill','__ALL__')">🎲 Tutte le aree</button>
-      <button onclick="startWrong()">🔁 Ripassa i tuoi errori (${Object.keys(store.wrong).length})</button></div>
+      <button onclick="startWrong()">🔁 Ripassa i tuoi errori (${Object.keys(store.wrong).length})</button>
+      <button onclick="startBm()">🔖 Segnalibri (${Object.keys(store.bm).length})</button></div>
     <div class="grid">${cards}</div>`;
 }
 let D={m:"",q:null,answered:false};
 function startWrong(){const n=Object.keys(store.wrong).length;if(!n){alert('Nessun errore da ripassare: ottimo! 🎉');return;}go('drill','__WRONG__');}
+function startBm(){const n=Object.keys(store.bm).length;if(!n){alert('Nessun segnalibro: aggiungine con 🔲 durante un quiz.');return;}go('drill','__BM__');}
+function toggleBmD(){const q=D.q;if(!q)return;if(store.bm[q.q])delete store.bm[q.q];else store.bm[q.q]=1;save();const b=document.getElementById('bmbtn');if(b)b.textContent=store.bm[q.q]?'🔖':'🔲';}
 function drill(m){
   if(m) D.m=m; setNav('nQuiz');
-  const pool=D.m==='__ALL__'?BANK:(D.m==='__WRONG__'?BANK.filter(q=>store.wrong[q.q]):BANK.filter(q=>q.m===D.m));
-  if(!pool.length){alert('Nessun errore da ripassare: ottimo! 🎉');return go('drillMenu');}
+  const pool=D.m==='__ALL__'?BANK:(D.m==='__WRONG__'?BANK.filter(q=>store.wrong[q.q]):(D.m==='__BM__'?BANK.filter(q=>store.bm[q.q]):BANK.filter(q=>q.m===D.m)));
+  if(!pool.length){alert('Niente da ripassare qui.');return go('drillMenu');}
   D.q=pool[Math.floor(Math.random()*pool.length)]; D.answered=false;
   const q=D.q;
-  app.innerHTML=`<div class="row"><a class="link" onclick="go('drillMenu')">← Aree</a><span class="spacer"></span><span class="pill">${q.m}</span></div>
+  app.innerHTML=`<div class="row"><a class="link" onclick="go('drillMenu')">← Aree</a><span class="spacer"></span><button class="copy" id="bmbtn" onclick="toggleBmD()">${store.bm[q.q]?'🔖':'🔲'}</button><span class="pill">${q.m}</span></div>
    <div class="card">
      <div style="font-weight:600;font-size:16px;margin-bottom:12px">${q.q}</div>
      <div id="opts">${q.o.map((o,k)=>`<button class="opt" data-k="${k}" onclick="dAns(${k})"><span class="k">${String.fromCharCode(65+k)}</span>${o}</button>`).join("")}</div>
@@ -807,7 +811,7 @@ function dAns(k){
   const q=D.q; store.seen++; if(k===q.a){store.correct++;delete store.wrong[q.q];}else{store.wrong[q.q]=1;} save();
   [...document.querySelectorAll('#opts .opt')].forEach(b=>{b.onclick=null;const i=+b.dataset.k;
     if(i===q.a)b.classList.add('correct'); if(i===k&&k!==q.a)b.classList.add('wrong');});
-  document.getElementById('expl').innerHTML=`<div class="expl"><b>${k===q.a?'✅ Corretto':'❌ Errato'}</b> — Risposta: <b>${String.fromCharCode(65+q.a)}</b><br>${q.e}</div>`;
+  document.getElementById('expl').innerHTML=`<div class="expl"><b>${k===q.a?'✅ Corretto':'❌ Errato'}</b> — Risposta: <b>${String.fromCharCode(65+q.a)}</b><br>${q.e}</div><button class="copy" style="margin-top:8px" onclick="speak(D.q.q+'. '+D.q.e)">🔊 Ascolta</button>`;
 }
 
 /* ---- Exam ---- */
@@ -818,7 +822,21 @@ function examMenu(){
      <p class="mut">Esame reale: 125 domande, 4 ore, soglia ≈ 70%. Le risposte non vengono svelate finché non consegni.</p>
      <div class="row">Numero domande: <input class="num" id="exN" type="number" value="125" min="10" max="${BANK.length}"> / ${BANK.length}
        <button class="pri" onclick="go('exam',Math.max(10,Math.min(${BANK.length},+document.getElementById('exN').value||125)))">Inizia</button></div>
+     <button style="margin-top:12px" onclick="weightedExam()">🎯 Esame pesato per dominio (come il reale)</button>
    </div>`;
+}
+const EXAM_W={'Governance':10,'Recon':22,'Vuln':6,'System':18,'Malware':8,'Network':16,'Web':18,'WMIoT':12,'Cloud':7,'Crypto':8};
+function areaOf(m){
+  if(['Footprinting','Scanning','Enumeration','Reti & Porte'].includes(m))return 'Recon';
+  if(m==='Vuln Analysis')return 'Vuln';
+  if(['System Hacking','AI in CEH'].includes(m))return 'System';
+  if(m==='Malware')return 'Malware';
+  if(['Sniffing','DoS','Session Hijacking','IDS/Firewall'].includes(m))return 'Network';
+  if(['Web','SQL Injection','Web Servers','Web Apps'].includes(m))return 'Web';
+  if(['Wireless','Mobile','IoT/OT'].includes(m))return 'WMIoT';
+  if(m==='Cloud')return 'Cloud';
+  if(m==='Cryptography')return 'Crypto';
+  return 'Governance';
 }
 let EX=null;
 function startExam(n){
@@ -826,6 +844,9 @@ function startExam(n){
   EX={q:shuffle(BANK).slice(0,n),i:0,ans:{},start:Date.now()};
   renderExam();
 }
+function weightedExam(){setNav('nExam');let qs=[];const byA={};BANK.forEach(q=>{const a=areaOf(q.m);(byA[a]=byA[a]||[]).push(q);});
+  Object.keys(EXAM_W).forEach(a=>{qs=qs.concat(shuffle(byA[a]||[]).slice(0,EXAM_W[a]));});
+  EX={q:shuffle(qs),i:0,ans:{},start:Date.now()};renderExam();}
 function renderExam(){
   const item=EX.q[EX.i];
   app.innerHTML=`<div class="row"><span class="pill">ESAME</span><span class="spacer"></span><span class="mut">Risposte: ${Object.keys(EX.ans).length}/${EX.q.length}</span></div>

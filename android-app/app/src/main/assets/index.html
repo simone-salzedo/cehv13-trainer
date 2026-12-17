@@ -58,11 +58,14 @@ const MODS=[...new Set(BANK.map(q=>q.m))].sort();
 const FCATS=[...new Set(FLASH.map(f=>f.c))];
 const LS="ceh_mobile_v1";
 let S=JSON.parse(localStorage.getItem(LS)||"{}");
-S.seen=S.seen||0;S.correct=S.correct||0;S.mod=S.mod||{};S.fc=S.fc||{};S.streakDay=S.streakDay||null;S.streak=S.streak||0;S.wrong=S.wrong||{};
+S.seen=S.seen||0;S.correct=S.correct||0;S.mod=S.mod||{};S.fc=S.fc||{};S.streakDay=S.streakDay||null;S.streak=S.streak||0;S.wrong=S.wrong||{};S.bm=S.bm||{};
 function save(){localStorage.setItem(LS,JSON.stringify(S));}
 function markDay(){const d=new Date().toDateString();if(S.streakDay!==d){const y=new Date(Date.now()-864e5).toDateString();S.streak=(S.streakDay===y)?S.streak+1:1;S.streakDay=d;save();}}
 const app=document.getElementById('app');
 function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function speak(t){t=(t||'').replace(/<[^>]+>/g,' ');try{if(window.Android&&window.Android.speak){window.Android.speak(t);return;}if(window.speechSynthesis){const u=new SpeechSynthesisUtterance(t);u.lang='it-IT';speechSynthesis.cancel();speechSynthesis.speak(u);}}catch(e){}}
+function speakCur(){if(Q.cur)speak(Q.cur.q+'. '+Q.cur.e);}
+function toggleBm(){const q=Q.cur;if(!q)return;if(S.bm[q.q])delete S.bm[q.q];else S.bm[q.q]=1;save();const b=document.getElementById('bmbtn');if(b)b.textContent=S.bm[q.q]?'🔖':'🔲';}
 let TAB='quiz';
 const TABS=[['quiz','📝','Quiz'],['flash','🃏','Flashcard'],['study','📚','Studio'],['prog','📊','Progressi']];
 function renderNav(){document.getElementById('nav').innerHTML=TABS.map(([id,ic,l])=>`<button class="${TAB===id?'on':''}" onclick="go('${id}')"><span class="ic">${ic}</span>${l}</button>`).join('');}
@@ -73,15 +76,17 @@ function quizHome(){
   app.innerHTML=`<h1>📝 Quiz</h1><p class="mut">${BANK.length} domande · scegli un'area o fai una sessione casuale.</p>
    <div class="card"><button class="pri" onclick="startQuiz('__ALL__')">🎲 Sessione casuale (tutte)</button>
      <button style="margin-top:10px" onclick="startQuiz('__WRONG__')">🔁 Ripassa i tuoi errori (${Object.keys(S.wrong).length})</button>
-     <button style="margin-top:10px" onclick="startExam()">⏱️ Esame (125 domande)</button></div>
+     <button style="margin-top:10px" onclick="startQuiz('__BM__')">🔖 Ripassa i segnalibri (${Object.keys(S.bm).length})</button>
+     <button style="margin-top:10px" onclick="startExam(false)">⏱️ Esame (125 domande)</button>
+     <button style="margin-top:10px" onclick="startExam(true)">🎯 Esame pesato (come il reale)</button></div>
    <h2>Per area</h2>
    ${MODS.map(m=>{const n=BANK.filter(q=>q.m===m).length;const mm=S.mod[m]||{s:0,c:0};const pct=mm.s?Math.round(mm.c/mm.s*100):0;
      return `<div class="listitem" onclick="startQuiz('${m.replace(/'/g,"\\'")}')"><div><b>${m}</b><br><span class="mut" style="font-size:13px">${n} domande · ${pct}% ok</span></div><span class="mut">›</span></div>`;}).join('')}`;
 }
 let Q={list:[],i:0,ans:false};
-function startQuiz(m){Q.m=m;Q.list=shuffle(m==='__ALL__'?BANK:(m==='__WRONG__'?BANK.filter(q=>S.wrong[q.q]):BANK.filter(q=>q.m===m)));Q.i=0;if(!Q.list.length){alert('Nessun errore da ripassare: ottimo lavoro! 🎉');quizHome();return;}drawQ();}
+function startQuiz(m){Q.m=m;let p=m==='__ALL__'?BANK:(m==='__WRONG__'?BANK.filter(q=>S.wrong[q.q]):(m==='__BM__'?BANK.filter(q=>S.bm[q.q]):BANK.filter(q=>q.m===m)));Q.list=shuffle(p);Q.i=0;if(!Q.list.length){alert(m==='__BM__'?'Nessun segnalibro: aggiungine toccando 🔲 su una domanda.':'Nessun errore da ripassare: ottimo lavoro! 🎉');quizHome();return;}drawQ();}
 function drawQ(){markDay();const q=Q.list[Q.i%Q.list.length];Q.cur=q;Q.ans=false;
-  app.innerHTML=`<div class="row" style="align-items:center"><button style="flex:0 0 auto;width:auto" onclick="quizHome()">‹ Aree</button><span class="pill" style="margin-left:auto">${q.m}</span></div>
+  app.innerHTML=`<div class="row" style="align-items:center"><button style="flex:0 0 auto;width:auto" onclick="quizHome()">‹ Aree</button><button id="bmbtn" style="flex:0 0 auto;width:auto;margin-left:auto" onclick="toggleBm()">${S.bm[q.q]?'🔖':'🔲'}</button><span class="pill">${q.m}</span></div>
    <div class="card" style="margin-top:10px"><div style="font-weight:700;font-size:17px;margin-bottom:10px">${q.q}</div>
    <div id="opts">${q.o.map((o,k)=>`<button class="opt" data-k="${k}" onclick="ansQ(${k})"><span class="k">${String.fromCharCode(65+k)}</span>${o}</button>`).join('')}</div>
    <div id="ex"></div></div>
@@ -92,12 +97,30 @@ function ansQ(k){if(Q.ans)return;Q.ans=true;const q=Q.cur;
   S.seen++;S.mod[q.m]=S.mod[q.m]||{s:0,c:0};S.mod[q.m].s++;
   const ok=k===q.a;if(ok){S.correct++;S.mod[q.m].c++;delete S.wrong[q.q];}else{S.wrong[q.q]=1;}save();
   document.querySelectorAll('#opts .opt').forEach(b=>{b.onclick=null;const i=+b.dataset.k;if(i===q.a)b.classList.add('correct');if(i===k&&!ok)b.classList.add('wrong');});
-  document.getElementById('ex').innerHTML=`<div class="expl"><b>${ok?'✅ Corretto':'❌ Errato'}</b> — Risposta: <b>${String.fromCharCode(65+q.a)}</b><br>${q.e}</div>`;
+  document.getElementById('ex').innerHTML=`<div class="expl"><b>${ok?'✅ Corretto':'❌ Errato'}</b> — Risposta: <b>${String.fromCharCode(65+q.a)}</b><br>${q.e}</div><button style="margin-top:8px" onclick="speakCur()">🔊 Ascolta spiegazione</button>`;
   document.getElementById('nextb').style.display='block';
 }
 /* Esame */
 let E=null;
-function startExam(){const n=Math.min(125,BANK.length);E={q:shuffle(BANK).slice(0,n),i:0,a:{},t:Date.now()};drawExam();}
+const EXAM_W={'Governance':10,'Recon':22,'Vuln':6,'System':18,'Malware':8,'Network':16,'Web':18,'WMIoT':12,'Cloud':7,'Crypto':8};
+function areaOf(m){
+  if(['Footprinting','Scanning','Enumeration','Reti & Porte'].includes(m))return 'Recon';
+  if(m==='Vuln Analysis')return 'Vuln';
+  if(['System Hacking','AI in CEH'].includes(m))return 'System';
+  if(m==='Malware')return 'Malware';
+  if(['Sniffing','DoS','Session Hijacking','IDS/Firewall'].includes(m))return 'Network';
+  if(['Web','SQL Injection','Web Servers','Web Apps'].includes(m))return 'Web';
+  if(['Wireless','Mobile','IoT/OT'].includes(m))return 'WMIoT';
+  if(m==='Cloud')return 'Cloud';
+  if(m==='Cryptography')return 'Crypto';
+  return 'Governance';
+}
+function startExam(weighted){let qs;
+  if(weighted){qs=[];const byA={};BANK.forEach(q=>{const a=areaOf(q.m);(byA[a]=byA[a]||[]).push(q);});
+    Object.keys(EXAM_W).forEach(a=>{qs=qs.concat(shuffle(byA[a]||[]).slice(0,EXAM_W[a]));});
+    qs=shuffle(qs);}
+  else {qs=shuffle(BANK).slice(0,Math.min(125,BANK.length));}
+  E={q:qs,i:0,a:{},t:Date.now()};drawExam();}
 function drawExam(){const it=E.q[E.i];
   app.innerHTML=`<div class="row" style="align-items:center"><span class="pill">ESAME</span><span class="mut" style="margin-left:auto">${Object.keys(E.a).length}/${E.q.length} · ${E.i+1}</span></div>
    <div class="card" style="margin-top:10px"><div style="font-weight:700;font-size:17px;margin-bottom:10px">${it.q}</div>
@@ -135,14 +158,20 @@ function drawCard(){markDay();if(!F.deck.length){flashHome();return;}const {f,i}
 function flip(){const {f}=F.deck[F.i%F.deck.length];F.flipped=!F.flipped;
   document.getElementById('fctext').innerHTML=F.flipped?f.b:f.f;
   document.getElementById('fchint').textContent=F.flipped?f.c:'tocca per girare';
-  document.getElementById('fcbtns').innerHTML=F.flipped?`<div class="row"><button onclick="gradeCard(false)" style="border-color:var(--bad);color:var(--bad)">Non so</button><button class="pri" onclick="gradeCard(true)">Sapevo</button></div>`:'';
+  document.getElementById('fcbtns').innerHTML=F.flipped?`<button style="margin-bottom:10px" onclick="speakFc()">🔊 Ascolta</button><div class="row"><button onclick="gradeCard(false)" style="border-color:var(--bad);color:var(--bad)">Non so</button><button class="pri" onclick="gradeCard(true)">Sapevo</button></div>`:'';
 }
+function speakFc(){const {f}=F.deck[F.i%F.deck.length];speak(f.f+'. '+f.b);}
 function gradeCard(known){const i=F.cur;const st=S.fc[i]||{box:1};st.box=known?Math.min(5,(st.box||1)+1):1;
   st.due=Date.now()+BOX_DAYS[st.box-1]*864e5;S.fc[i]=st;save();F.i++;drawCard();}
 
 /* ---------------- STUDIO (ripasso per argomento) ---------------- */
+function studySearch(q){q=(q||'').trim().toLowerCase();const el=document.getElementById('sres');if(!el)return;if(q.length<2){el.innerHTML='';return;}
+  const r=FLASH.filter(f=>(f.f+' '+f.b).toLowerCase().includes(q)).slice(0,50);
+  el.innerHTML=r.length?r.map(f=>`<div class="card" style="padding:12px"><div class="pill">${f.c}</div><b style="display:block;margin-top:6px">${f.f.replace(/\?$/,'')}</b><div class="mut" style="margin-top:5px;font-size:14px">${f.b}</div></div>`).join(''):'<p class="mut">Nessun risultato.</p>';}
 function studyHome(){
-  app.innerHTML=`<h1>📚 Studio</h1><p class="mut">Schede di ripasso rapido per categoria. Leggi, poi mettiti alla prova con quiz e flashcard.</p>
+  app.innerHTML=`<h1>📚 Studio</h1><p class="mut">Cerca un termine o sfoglia per categoria. Poi mettiti alla prova con quiz e flashcard.</p>
+   <input type="text" placeholder="🔍 Cerca termine, tool, attacco, porta..." oninput="studySearch(this.value)" style="width:100%;font:inherit;background:var(--panel2);color:var(--fg);border:1px solid var(--bd);border-radius:10px;padding:13px;margin-bottom:12px">
+   <div id="sres"></div>
    ${FCATS.map(c=>{const n=FLASH.filter(f=>f.c===c).length;return `<div class="listitem" onclick="studyCat('${c}')"><div><b>${c}</b><br><span class="mut" style="font-size:13px">${n} schede</span></div><span class="mut">›</span></div>`;}).join('')}
    <div class="listitem" onclick="go('quiz')"><div><b>Vai ai quiz per modulo</b></div><span class="mut">›</span></div>`;
 }
