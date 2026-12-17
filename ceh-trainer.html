@@ -395,6 +395,57 @@ const PDFQ2=[
 {m:"Sniffing",q:"Which protocol sends credentials in cleartext (prime sniffing target)?",o:["SSH","HTTPS","Telnet/FTP","SFTP"],a:2,e:"Telnet, FTP, HTTP, POP3 inviano credenziali in chiaro: facilmente catturabili con Wireshark."}
 ];
 
+/* ====== Blocco 3: CICLI & LIFECYCLE (molto frequenti all'esame) ====== */
+const CYCLEQ=[
+/* --- Threat Intelligence Lifecycle --- */
+{m:"Cicli & Lifecycle",q:"What is the FIRST phase of the Threat Intelligence lifecycle?",o:["Collection","Planning and Direction","Dissemination","Analysis"],a:1,e:"Il ciclo della threat intelligence parte da Planning & Direction (definire requisiti/obiettivi), poi Collection, Processing, Analysis, Dissemination, Feedback."},
+{m:"Cicli & Lifecycle",q:"In the Threat Intelligence lifecycle, raw data is turned into a usable format during:",o:["Collection","Processing","Dissemination","Direction"],a:1,e:"Il Processing converte i dati grezzi raccolti in un formato utilizzabile (normalizzazione, decrittazione, traduzione) prima dell'analisi."},
+{m:"Cicli & Lifecycle",q:"Delivering finished intelligence to stakeholders happens in which phase?",o:["Collection","Analysis","Dissemination","Processing"],a:2,e:"La Dissemination distribuisce l'intelligence finita ai destinatari; segue poi il Feedback per migliorare il ciclo."},
+{m:"Cicli & Lifecycle",q:"The correct order of the Threat Intelligence lifecycle is:",o:["Collection → Direction → Analysis → Dissemination","Planning/Direction → Collection → Processing → Analysis → Dissemination → Feedback","Analysis → Collection → Processing → Direction","Dissemination → Collection → Analysis"],a:1,e:"Ordine: Planning & Direction, Collection, Processing, Analysis & Production, Dissemination, Feedback."},
+/* --- Incident Handling & Response (IH&R) --- */
+{m:"Cicli & Lifecycle",q:"What is the FIRST step of EC-Council's Incident Handling and Response (IH&R) process?",o:["Containment","Preparation","Eradication","Recovery"],a:1,e:"L'IH&R inizia dalla Preparation (policy, team, strumenti) prima che accada l'incidente."},
+{m:"Cicli & Lifecycle",q:"In IH&R, classifying and prioritizing incidents by severity occurs during:",o:["Incident Triage","Recovery","Eradication","Notification"],a:0,e:"L'Incident Triage analizza, convalida e assegna priorità/gravità agli incidenti registrati."},
+{m:"Cicli & Lifecycle",q:"Removing the root cause of an incident (malware, compromised accounts) is the step called:",o:["Containment","Eradication","Recovery","Preparation"],a:1,e:"L'Eradication elimina la causa alla radice; la Containment prima limita la diffusione, la Recovery ripristina i sistemi."},
+{m:"Cicli & Lifecycle",q:"The correct IH&R order after Preparation is roughly:",o:["Recovery → Containment → Eradication","Recording/Triage → Notification → Containment → Evidence/Forensics → Eradication → Recovery → Post-Incident","Eradication → Recording → Recovery","Notification → Recovery → Triage"],a:1,e:"Dopo Preparation: Recording & Assignment, Triage, Notification, Containment, Evidence Gathering/Forensics, Eradication, Recovery, Post-Incident Activities."},
+{m:"Cicli & Lifecycle",q:"NIST's Incident Response lifecycle has how many main phases?",o:["3","4","6","9"],a:1,e:"NIST: 4 fasi — Preparation; Detection & Analysis; Containment, Eradication & Recovery; Post-Incident Activity."},
+{m:"Cicli & Lifecycle",q:"'Lessons learned' and improving defenses after an incident is which IH&R/NIST phase?",o:["Preparation","Post-Incident Activities","Containment","Detection"],a:1,e:"Le Post-Incident Activities (lessons learned) documentano l'accaduto e migliorano preparazione e controlli."},
+/* --- Cyber Kill Chain --- */
+{m:"Cicli & Lifecycle",q:"The first phase of the Cyber Kill Chain is:",o:["Weaponization","Reconnaissance","Delivery","Exploitation"],a:1,e:"La Cyber Kill Chain inizia con Reconnaissance (raccolta info sul bersaglio)."},
+{m:"Cicli & Lifecycle",q:"In the Cyber Kill Chain, which phase comes immediately AFTER Delivery?",o:["Weaponization","Exploitation","Installation","C2"],a:1,e:"Ordine: Recon, Weaponization, Delivery, Exploitation, Installation, C2, Actions on Objectives. Dopo Delivery viene Exploitation."},
+{m:"Cicli & Lifecycle",q:"The LAST phase of the Cyber Kill Chain is:",o:["Installation","Command and Control","Actions on Objectives","Exploitation"],a:2,e:"L'ultima fase è Actions on Objectives: l'attaccante raggiunge il suo scopo (esfiltrazione, distruzione, ecc.)."},
+/* --- Vulnerability Management Lifecycle --- */
+{m:"Cicli & Lifecycle",q:"The Vulnerability Management lifecycle BEGINS with:",o:["Remediation","Identifying assets and creating a baseline","Vulnerability scanning","Verification"],a:1,e:"Il ciclo parte da identificare gli asset e creare una baseline, poi scan, risk assessment, remediation, verification, monitoring."},
+{m:"Cicli & Lifecycle",q:"After Remediation in the Vulnerability Management lifecycle you should:",o:["Stop","Verify (rescan) that the fix worked","Delete assets","Ignore monitoring"],a:1,e:"La Verification riscansiona per confermare che la remediation abbia risolto, prima del Monitoring continuo."},
+{m:"Cicli & Lifecycle",q:"Ranking vulnerabilities by risk (e.g., CVSS, business impact) is the step:",o:["Vulnerability Scan","Risk Assessment","Monitor","Baseline"],a:1,e:"Il Risk Assessment prioritizza le vulnerabilità per gravità/impatto prima della remediation."},
+/* --- Risk Management --- */
+{m:"Cicli & Lifecycle",q:"The correct order of the Risk Management process is:",o:["Treatment → Identification → Assessment","Identification → Assessment → Treatment → Tracking/Review","Assessment → Tracking → Identification","Tracking → Treatment → Identification"],a:1,e:"Risk Management: Identificazione, Valutazione (analisi), Trattamento, e Tracking/Review continuo."},
+{m:"Cicli & Lifecycle",q:"In risk management, deciding to mitigate, transfer, avoid or accept a risk is part of:",o:["Risk Identification","Risk Treatment","Risk Tracking","Baseline"],a:1,e:"Il Risk Treatment sceglie la risposta: mitigare, trasferire, evitare o accettare il rischio."},
+/* --- Penetration Testing phases --- */
+{m:"Cicli & Lifecycle",q:"EC-Council groups a penetration test into which three high-level phases?",o:["Scan, Exploit, Patch","Pre-Attack, Attack, Post-Attack","Design, Build, Test","Plan, Do, Check"],a:1,e:"Un pentest si articola in Pre-Attack (ricognizione/pianificazione), Attack (sfruttamento) e Post-Attack (pulizia/reporting)."},
+{m:"Cicli & Lifecycle",q:"Writing the final report with findings and recommendations happens in the pentest:",o:["Pre-attack phase","Attack phase","Post-attack phase","Scanning phase"],a:2,e:"Il reporting (post-attack) documenta vulnerabilità, prove, impatto e raccomandazioni per il cliente."},
+/* --- Secure SDLC --- */
+{m:"Cicli & Lifecycle",q:"The typical order of the Software Development Life Cycle (SDLC) is:",o:["Testing → Design → Requirements → Deployment","Requirements → Design → Development → Testing → Deployment → Maintenance","Deployment → Development → Design","Design → Requirements → Maintenance"],a:1,e:"SDLC: Requisiti, Progettazione, Sviluppo, Test, Deployment, Manutenzione."},
+{m:"Cicli & Lifecycle",q:"'Shifting left' in a Secure SDLC means:",o:["Testing only after release","Integrating security early (requirements/design) rather than at the end","Skipping code review","Deploying faster without checks"],a:1,e:"Shift-left integra la sicurezza fin dalle fasi iniziali (requisiti/design), riducendo costo e rischio dei difetti."},
+{m:"Cicli & Lifecycle",q:"Threat modeling is most effective when performed during which SDLC phase?",o:["Maintenance","Design","Deployment","After a breach"],a:1,e:"Il threat modeling va fatto in fase di Design per individuare le minacce prima di scrivere il codice."},
+/* --- Digital Forensics process --- */
+{m:"Cicli & Lifecycle",q:"The correct order of the digital forensics process is:",o:["Analysis → Collection → Identification","Identification → Preservation → Collection → Examination → Analysis → Reporting","Reporting → Collection → Preservation","Collection → Reporting → Identification"],a:1,e:"Forensics: Identificazione, Preservazione, Raccolta/Acquisizione, Esame, Analisi, Reporting."},
+{m:"Cicli & Lifecycle",q:"In forensics, maintaining a documented 'chain of custody' ensures:",o:["Faster analysis","Evidence integrity and admissibility in court","Data encryption","Cheaper storage"],a:1,e:"La catena di custodia documenta chi ha gestito la prova e quando, garantendone integrità e validità legale."},
+{m:"Cicli & Lifecycle",q:"When acquiring evidence, you should work on:",o:["The original disk directly","A forensic (bit-by-bit) image, preserving the original","A compressed copy","Any backup"],a:1,e:"Si analizza un'immagine forense bit-a-bit (es. con hash di verifica), mai l'originale, per preservare la prova."},
+/* --- APT / Attack lifecycle --- */
+{m:"Cicli & Lifecycle",q:"In the APT/attack lifecycle, moving from one compromised host to others inside the network is:",o:["Initial compromise","Lateral movement","Exfiltration","Reconnaissance"],a:1,e:"Il lateral movement sposta l'attaccante tra host interni dopo il foothold iniziale, verso l'obiettivo."},
+{m:"Cicli & Lifecycle",q:"Establishing a persistent 'foothold' in the attack lifecycle typically means:",o:["Sending a phishing email","Installing a backdoor/persistence to retain access","Scanning ports","Writing the report"],a:1,e:"Il foothold installa persistenza (backdoor, servizi, task) per mantenere l'accesso tra i riavvii."},
+{m:"Cicli & Lifecycle",q:"The final goal stage of a typical APT lifecycle is:",o:["Initial recon","Complete mission / data exfiltration","Weaponization","Baseline"],a:1,e:"La fase finale (complete mission) realizza l'obiettivo: esfiltrazione dati, sabotaggio o persistenza a lungo termine."},
+/* --- Threat Modeling --- */
+{m:"Cicli & Lifecycle",q:"The STRIDE model is used in threat modeling to classify:",o:["Encryption algorithms","Types of threats (Spoofing, Tampering, Repudiation, Info disclosure, DoS, Elevation)","Network ports","Risk scores"],a:1,e:"STRIDE categorizza le minacce: Spoofing, Tampering, Repudiation, Information disclosure, Denial of service, Elevation of privilege."},
+{m:"Cicli & Lifecycle",q:"A threat modeling process typically STARTS by:",o:["Identifying threats","Defining security objectives and an application overview","Patching","Scanning"],a:1,e:"Si parte da obiettivi di sicurezza e panoramica dell'applicazione, poi la si decompone e si identificano minacce e vulnerabilità."},
+/* --- PKI / certificate lifecycle --- */
+{m:"Cicli & Lifecycle",q:"In the certificate (PKI) lifecycle, a compromised private key requires:",o:["Renewal","Revocation (e.g., CRL/OCSP)","Re-issuance only","Nothing"],a:1,e:"Una chiave compromessa richiede la revoca del certificato (pubblicata via CRL/OCSP) prima della scadenza."},
+{m:"Cicli & Lifecycle",q:"The PKI certificate lifecycle generally follows:",o:["Revocation → Issuance → Enrollment","Enrollment/Generation → Issuance → Validation/Use → Expiration/Revocation","Validation → Enrollment → Issuance","Use → Enrollment → Generation"],a:1,e:"Ciclo del certificato: generazione/richiesta (enrollment), emissione, validazione/uso, scadenza o revoca."},
+/* --- Data / IA lifecycle --- */
+{m:"Cicli & Lifecycle",q:"The data security lifecycle typically covers:",o:["Only storage","Create → Store → Use → Share → Archive → Destroy","Encrypt → Decrypt","Backup → Restore"],a:1,e:"Il ciclo di vita del dato: creazione, archiviazione, uso, condivisione, conservazione e distruzione sicura."},
+{m:"Cicli & Lifecycle",q:"Securely wiping or shredding data at end-of-life corresponds to which stage?",o:["Create","Use","Destroy","Share"],a:2,e:"La fase Destroy elimina in modo sicuro i dati non più necessari (wiping/degaussing/shredding) per evitarne il recupero."}
+];
+
 /* ========================= GENERATOR ========================= */
 function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 function pick3(pool,correct){
@@ -452,7 +503,7 @@ function validQ(q){
 }
 let BANK=[];
 (function build(){
-  const raw=[...CURATED,...AIQ,...PDFQ,...PDFQ2,...buildGenerated()];
+  const raw=[...CURATED,...AIQ,...PDFQ,...PDFQ2,...CYCLEQ,...buildGenerated()];
   BANK=raw.filter(validQ);
   const dropped=raw.length-BANK.length;
   if(dropped>0) console.warn("Scartate "+dropped+" domande non valide (distrattori insufficienti).");
