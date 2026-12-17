@@ -58,7 +58,7 @@ const MODS=[...new Set(BANK.map(q=>q.m))].sort();
 const FCATS=[...new Set(FLASH.map(f=>f.c))];
 const LS="ceh_mobile_v1";
 let S=JSON.parse(localStorage.getItem(LS)||"{}");
-S.seen=S.seen||0;S.correct=S.correct||0;S.mod=S.mod||{};S.fc=S.fc||{};S.streakDay=S.streakDay||null;S.streak=S.streak||0;
+S.seen=S.seen||0;S.correct=S.correct||0;S.mod=S.mod||{};S.fc=S.fc||{};S.streakDay=S.streakDay||null;S.streak=S.streak||0;S.wrong=S.wrong||{};
 function save(){localStorage.setItem(LS,JSON.stringify(S));}
 function markDay(){const d=new Date().toDateString();if(S.streakDay!==d){const y=new Date(Date.now()-864e5).toDateString();S.streak=(S.streakDay===y)?S.streak+1:1;S.streakDay=d;save();}}
 const app=document.getElementById('app');
@@ -72,13 +72,14 @@ function go(t){TAB=t;renderNav();({quiz:quizHome,flash:flashHome,study:studyHome
 function quizHome(){
   app.innerHTML=`<h1>📝 Quiz</h1><p class="mut">${BANK.length} domande · scegli un'area o fai una sessione casuale.</p>
    <div class="card"><button class="pri" onclick="startQuiz('__ALL__')">🎲 Sessione casuale (tutte)</button>
+     <button style="margin-top:10px" onclick="startQuiz('__WRONG__')">🔁 Ripassa i tuoi errori (${Object.keys(S.wrong).length})</button>
      <button style="margin-top:10px" onclick="startExam()">⏱️ Esame (125 domande)</button></div>
    <h2>Per area</h2>
    ${MODS.map(m=>{const n=BANK.filter(q=>q.m===m).length;const mm=S.mod[m]||{s:0,c:0};const pct=mm.s?Math.round(mm.c/mm.s*100):0;
      return `<div class="listitem" onclick="startQuiz('${m.replace(/'/g,"\\'")}')"><div><b>${m}</b><br><span class="mut" style="font-size:13px">${n} domande · ${pct}% ok</span></div><span class="mut">›</span></div>`;}).join('')}`;
 }
 let Q={list:[],i:0,ans:false};
-function startQuiz(m){Q.m=m;Q.list=shuffle(m==='__ALL__'?BANK:BANK.filter(q=>q.m===m));Q.i=0;drawQ();}
+function startQuiz(m){Q.m=m;Q.list=shuffle(m==='__ALL__'?BANK:(m==='__WRONG__'?BANK.filter(q=>S.wrong[q.q]):BANK.filter(q=>q.m===m)));Q.i=0;if(!Q.list.length){alert('Nessun errore da ripassare: ottimo lavoro! 🎉');quizHome();return;}drawQ();}
 function drawQ(){markDay();const q=Q.list[Q.i%Q.list.length];Q.cur=q;Q.ans=false;
   app.innerHTML=`<div class="row" style="align-items:center"><button style="flex:0 0 auto;width:auto" onclick="quizHome()">‹ Aree</button><span class="pill" style="margin-left:auto">${q.m}</span></div>
    <div class="card" style="margin-top:10px"><div style="font-weight:700;font-size:17px;margin-bottom:10px">${q.q}</div>
@@ -89,7 +90,7 @@ function drawQ(){markDay();const q=Q.list[Q.i%Q.list.length];Q.cur=q;Q.ans=false
 }
 function ansQ(k){if(Q.ans)return;Q.ans=true;const q=Q.cur;
   S.seen++;S.mod[q.m]=S.mod[q.m]||{s:0,c:0};S.mod[q.m].s++;
-  const ok=k===q.a;if(ok){S.correct++;S.mod[q.m].c++;}save();
+  const ok=k===q.a;if(ok){S.correct++;S.mod[q.m].c++;delete S.wrong[q.q];}else{S.wrong[q.q]=1;}save();
   document.querySelectorAll('#opts .opt').forEach(b=>{b.onclick=null;const i=+b.dataset.k;if(i===q.a)b.classList.add('correct');if(i===k&&!ok)b.classList.add('wrong');});
   document.getElementById('ex').innerHTML=`<div class="expl"><b>${ok?'✅ Corretto':'❌ Errato'}</b> — Risposta: <b>${String.fromCharCode(65+q.a)}</b><br>${q.e}</div>`;
   document.getElementById('nextb').style.display='block';
@@ -104,7 +105,7 @@ function drawExam(){const it=E.q[E.i];
    <div class="row"><button onclick="if(E.i>0){E.i--;drawExam()}">‹</button><button onclick="if(E.i<E.q.length-1){E.i++;drawExam()}">›</button></div>
    <button class="pri" style="margin-top:10px" onclick="finishExam()">Consegna e correggi</button>`;
 }
-function finishExam(){let ok=0;const rows=E.q.map((q,idx)=>{const p=E.a[idx];const good=p===q.a;if(good)ok++;S.seen++;if(good)S.correct++;
+function finishExam(){let ok=0;const rows=E.q.map((q,idx)=>{const p=E.a[idx];const good=p===q.a;if(good)ok++;S.seen++;if(good){S.correct++;delete S.wrong[q.q];}else{S.wrong[q.q]=1;}
   return `<div class="card"><div><b>${idx+1}.</b> ${q.q}</div><div style="font-size:14px;margin-top:6px"><span style="color:${good?'var(--ok)':'var(--bad)'}">Tua: ${p==null?'—':String.fromCharCode(65+p)}</span> · Giusta: <b>${String.fromCharCode(65+q.a)}</b></div><div class="expl" style="margin-top:8px">${q.e}</div></div>`;}).join('');
   save();const pct=Math.round(ok/E.q.length*100);const min=Math.round((Date.now()-E.t)/60000);
   app.innerHTML=`<div class="card center"><h2>Risultato</h2><div class="big" style="color:${pct>=70?'var(--ok)':'var(--bad)'}">${pct}%</div><p class="mut">${ok}/${E.q.length} · ~${min} min · soglia 70% ${pct>=70?'→ PASS ✅':''}</p><button class="pri" onclick="startExam()">↻ Nuovo esame</button></div><h2>Revisione</h2>${rows}`;

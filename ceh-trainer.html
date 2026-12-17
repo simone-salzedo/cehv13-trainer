@@ -300,6 +300,101 @@ const PDFQ=[
 {m:"AI in CEH",q:"When using AI tools during an engagement, a core rule is to:",o:["Paste all client data for accuracy","Never leak sensitive client data to external AI services","Skip authorization","Trust every output"],a:1,e:"Non si inviano dati sensibili del cliente a servizi AI esterni: riservatezza e scope dell'incarico."}
 ];
 
+/* ====== Blocco 2: domande approfondite (originali, per l'esame scritto) ====== */
+const PDFQ2=[
+/* --- Malware analysis --- */
+{m:"Malware",q:"Which analysis runs the sample in an isolated sandbox to observe behavior?",o:["Static analysis","Dynamic analysis","Signature analysis","Heuristic naming"],a:1,e:"L'analisi dinamica esegue il campione in sandbox e osserva processi, rete, file e registro."},
+{m:"Malware",q:"Detect It Easy (DIE) is mainly used during malware analysis to:",o:["Decrypt C2 traffic","Identify compiler and packer of a binary","Patch the OS","Sniff the LAN"],a:1,e:"DIE identifica tipo di file, compilatore e packer: base per decidere come proseguire l'analisi."},
+{m:"Malware",q:"Analyzing strings, imports and headers WITHOUT running the file is:",o:["Dynamic analysis","Static analysis","Fuzzing","Sandboxing"],a:1,e:"L'analisi statica esamina il binario senza eseguirlo (stringhe, import table, header PE/ELF)."},
+{m:"Malware",q:"A YARA rule typically matches malware based on:",o:["CPU temperature","Strings and byte patterns (conditions)","Network latency","File size only"],a:1,e:"Le regole YARA combinano stringhe/byte-pattern e condizioni per identificare famiglie di malware."},
+{m:"Malware",q:"An ELF file is the executable format of:",o:["Windows","Linux/Unix","macOS apps","Android APK"],a:1,e:"ELF (Executable and Linkable Format) è il formato eseguibile di Linux/Unix; PE per Windows, Mach-O per macOS."},
+{m:"Malware",q:"A trojan differs from a virus because a trojan:",o:["Self-replicates","Disguises itself as legitimate software to trick the user","Encrypts the MBR","Spreads via email only"],a:1,e:"Il trojan si maschera da software legittimo; non si autoreplica come virus/worm."},
+{m:"Malware",q:"Process Monitor (ProcMon) during dynamic analysis captures:",o:["Only network packets","File, registry and process/thread activity in real time","Disk partitions","GPU usage"],a:1,e:"ProcMon registra in tempo reale attività su file, registro e processi: utile per il comportamento del malware."},
+/* --- DoS / DDoS --- */
+{m:"DoS",q:"A SYN flood works by:",o:["Completing many handshakes","Sending SYNs and never completing the handshake, filling the backlog","Encrypting the server","Spoofing DNS"],a:1,e:"Il SYN flood lascia molte connessioni half-open, esaurendo la coda del server."},
+{m:"DoS",q:"A DNS amplification attack abuses:",o:["TCP retransmission","Open resolvers returning large responses to a spoofed victim IP","ARP cache","TLS renegotiation"],a:1,e:"Si inviano piccole query con IP sorgente falsificato (vittima); i resolver aperti rispondono con pacchetti grandi, amplificando."},
+{m:"DoS",q:"A botnet is:",o:["A honeypot farm","A network of compromised hosts remotely controlled for attacks","A firewall cluster","A VPN mesh"],a:1,e:"La botnet è un insieme di host compromessi (bot) comandati via C2, usati per DDoS, spam, ecc."},
+{m:"DoS",q:"A permanent DoS (phlashing) targets:",o:["Session cookies","Device firmware, bricking the hardware","DNS cache","ARP tables"],a:1,e:"Il PDoS/phlashing danneggia il firmware del dispositivo rendendolo inutilizzabile."},
+{m:"DoS",q:"Which is an application-layer (L7) DDoS?",o:["SYN flood","HTTP GET/POST flood","ICMP flood","Smurf"],a:1,e:"Gli attacchi L7 (HTTP flood, Slowloris) saturano le risorse applicative con richieste apparentemente legittime."},
+/* --- Session Hijacking --- */
+{m:"Session Hijacking",q:"TCP session hijacking requires the attacker to predict/obtain the:",o:["MAC address","TCP sequence numbers","DNS TTL","ARP timeout"],a:1,e:"Per iniettare pacchetti in una sessione TCP serve conoscere/prevedere i numeri di sequenza."},
+{m:"Session Hijacking",q:"Application-level session hijacking usually steals the:",o:["Private key","Session token/cookie","BIOS password","Kernel module"],a:1,e:"A livello applicativo si ruba il token/cookie di sessione (via XSS, sniffing, fixation)."},
+{m:"Session Hijacking",q:"The Secure flag on a cookie ensures it is:",o:["Encrypted at rest","Only sent over HTTPS","Readable by JS","Never expired"],a:1,e:"Il flag Secure invia il cookie solo su connessioni HTTPS, riducendo l'intercettazione in chiaro."},
+/* --- IDS / Firewall / Honeypot --- */
+{m:"IDS/Firewall",q:"A signature-based IDS detects attacks by:",o:["Learning normal behavior","Matching traffic against known attack patterns","Blocking all traffic","Encrypting logs"],a:1,e:"L'IDS a firme confronta il traffico con pattern noti; l'anomaly-based modella il comportamento normale."},
+{m:"IDS/Firewall",q:"An anomaly-based IDS is better at detecting:",o:["Only known attacks","Novel/zero-day deviations from normal behavior","Encrypted traffic content","Physical intrusions"],a:1,e:"L'anomaly-based rileva deviazioni dal normale, utile per attacchi sconosciuti (ma più falsi positivi)."},
+{m:"IDS/Firewall",q:"A honeypot that fully emulates services to deeply engage attackers is a:",o:["Low-interaction honeypot","High-interaction honeypot","Honeytoken","Sinkhole"],a:1,e:"Gli high-interaction espongono sistemi/servizi reali per studiare a fondo l'attaccante; i low-interaction simulano in parte."},
+{m:"IDS/Firewall",q:"A stateful inspection firewall tracks:",o:["Only source IPs","The state of active connections in a state table","Application payloads fully","MAC addresses only"],a:1,e:"Il firewall stateful mantiene lo stato delle connessioni e decide in base ad esso."},
+{m:"IDS/Firewall",q:"Firewalking is a technique to:",o:["Crack firewall passwords","Determine firewall ACL rules using TTL-crafted packets","Flood the firewall","Spoof the admin"],a:1,e:"Il firewalking usa pacchetti con TTL calibrato per dedurre quali porte/regole il firewall consente."},
+{m:"IDS/Firewall",q:"A classic IDS evasion technique is:",o:["Full handshake","Session splicing/fragmentation of the attack across packets","Using HTTPS only","Larger packets"],a:1,e:"La session splicing frammenta il payload d'attacco su più pacchetti per eludere la firma dell'IDS."},
+/* --- Web server --- */
+{m:"Web Servers",q:"Directory traversal (path traversal) exploits:",o:["Weak TLS","Unsanitized ../ sequences to access files outside webroot","SQL errors","DNS cache"],a:1,e:"Il path traversal usa ../ per leggere file fuori dalla webroot (es. /etc/passwd)."},
+{m:"Web Servers",q:"Misconfigured WebDAV can allow an attacker to:",o:["Only read HTML","Upload/execute files on the server","Sniff the LAN","Crack WPA2"],a:1,e:"WebDAV mal configurato può consentire PUT/upload di file (es. webshell) ed esecuzione."},
+{m:"Web Servers",q:"The HTTP response header that discloses the web server software is:",o:["Host","Server","Referer","Cookie"],a:1,e:"L'header Server rivela software/versione (banner grabbing); va rimosso/offuscato come countermeasure."},
+/* --- Wireless --- */
+{m:"Wireless",q:"WEP is insecure mainly because it:",o:["Uses AES","Reuses weak IVs with RC4, allowing key recovery","Requires certificates","Has no SSID"],a:1,e:"WEP usa RC4 con IV corti/riutilizzati: raccogliendo abbastanza IV si recupera la chiave."},
+{m:"Wireless",q:"To crack WPA2-PSK you must capture the:",o:["Beacon frames","4-way handshake","ARP table","DNS cache"],a:1,e:"Serve l'handshake a 4 vie (spesso forzato con deauth) da craccare offline con un dizionario."},
+{m:"Wireless",q:"A WPS PIN attack (e.g., Reaver) succeeds because:",o:["WPS uses AES-256","The 8-digit PIN is checked in two halves, drastically reducing combinations","WPA3 is enabled","The AP has no SSID"],a:1,e:"Il PIN WPS è verificato in due metà, riducendo lo spazio di brute force a poche migliaia di tentativi."},
+{m:"Wireless",q:"In the Aircrack-ng suite, the tool that injects deauthentication frames is:",o:["airmon-ng","airodump-ng","aireplay-ng","aircrack-ng"],a:2,e:"aireplay-ng inietta pacchetti (deauth); airodump-ng cattura, airmon-ng attiva monitor mode, aircrack-ng cracka."},
+{m:"Wireless",q:"The KRACK attack targets:",o:["WEP IVs","The WPA2 4-way handshake key reinstallation","WPS PIN","Bluetooth pairing"],a:1,e:"KRACK forza la reinstallazione della chiave nel handshake WPA2, permettendo decrittazione/replay."},
+/* --- Steganografia --- */
+{m:"Cryptography",q:"LSB steganography hides data by:",o:["Encrypting the file","Modifying the least significant bits of pixels/samples","Compressing with a password","Renaming the file"],a:1,e:"La steganografia LSB altera i bit meno significativi (immagini/audio) per nascondere dati in modo impercettibile."},
+{m:"Cryptography",q:"The main difference between steganography and cryptography is that steganography:",o:["Makes data unreadable","Hides the existence of the message","Signs the message","Compresses data"],a:1,e:"La crittografia rende illeggibile; la steganografia nasconde la stessa esistenza del messaggio."},
+/* --- Crittografia (algoritmi) --- */
+{m:"Cryptography",q:"AES is a:",o:["Asymmetric cipher","Symmetric block cipher","Hash function","Key exchange"],a:1,e:"AES è un cifrario a blocchi simmetrico (128/192/256 bit)."},
+{m:"Cryptography",q:"RSA security relies on the difficulty of:",o:["Discrete logarithms on curves","Factoring large composite numbers","Finding hash collisions","Sorting large arrays"],a:1,e:"RSA si basa sulla difficoltà di fattorizzare il prodotto di due grandi numeri primi."},
+{m:"Cryptography",q:"Diffie-Hellman is used to:",o:["Encrypt files","Securely exchange a shared key over an insecure channel","Sign documents","Hash passwords"],a:1,e:"DH permette a due parti di concordare una chiave condivisa senza trasmetterla, su canale insicuro."},
+{m:"Cryptography",q:"ECC provides similar security to RSA but with:",o:["Longer keys","Much shorter keys (efficient on mobile/IoT)","No private key","Only hashing"],a:1,e:"La crittografia a curve ellittiche offre pari sicurezza con chiavi molto più corte: ideale per dispositivi limitati."},
+{m:"Cryptography",q:"MD5 and SHA-1 are discouraged today because they are:",o:["Too slow","Vulnerable to collision attacks","Asymmetric","Not deterministic"],a:1,e:"MD5 e SHA-1 hanno collisioni pratiche dimostrate: si preferiscono SHA-256/SHA-3."},
+{m:"Cryptography",q:"HMAC provides:",o:["Encryption only","Message integrity and authentication using a secret key + hash","Key exchange","Compression"],a:1,e:"HMAC combina una chiave segreta con una funzione hash per garantire integrità e autenticità del messaggio."},
+{m:"Cryptography",q:"In the TLS handshake, asymmetric crypto is used mainly to:",o:["Encrypt all application data","Exchange/establish the symmetric session key","Compress data","Hash the certificate"],a:1,e:"TLS usa l'asimmetrica per stabilire la chiave di sessione simmetrica, poi cifra i dati con quella (più veloce)."},
+{m:"Cryptography",q:"ECB mode is weak because identical plaintext blocks:",o:["Are compressed","Produce identical ciphertext blocks, leaking patterns","Cannot be decrypted","Require no key"],a:1,e:"In ECB blocchi uguali danno cifrato uguale, rivelando pattern: si preferiscono CBC/CTR/GCM con IV."},
+{m:"Cryptography",q:"The Heartbleed vulnerability affected:",o:["SSH","OpenSSL (TLS heartbeat), leaking memory","RDP","Kerberos"],a:1,e:"Heartbleed (CVE-2014-0160) sfruttava il heartbeat TLS di OpenSSL per leggere memoria (chiavi, dati) del server."},
+/* --- Cloud --- */
+{m:"Cloud",q:"A publicly writable S3 bucket risks:",o:["Faster access","Data tampering/defacement and malware hosting","Lower cost","Better encryption"],a:1,e:"Un bucket scrivibile pubblicamente permette modifica/cancellazione dei dati e hosting di contenuti malevoli."},
+{m:"Cloud",q:"Container escape refers to:",o:["Starting a container","Breaking out of container isolation to the host","Scaling pods","Pulling an image"],a:1,e:"Il container escape sfrutta misconfig/vuln (es. privilegi, socket Docker) per uscire dall'isolamento verso l'host."},
+{m:"Cloud",q:"CSPM (Cloud Security Posture Management) tools mainly:",o:["Mine crypto","Detect cloud misconfigurations and compliance drift","Encrypt disks","Load-balance traffic"],a:1,e:"I CSPM individuano misconfigurazioni e deviazioni di compliance negli ambienti cloud."},
+{m:"Cloud",q:"In serverless (FaaS), a key attack surface is:",o:["Physical theft","Event-data injection and over-privileged function roles","Cable tapping","BIOS rootkits"],a:1,e:"Nel serverless contano l'injection via eventi e i ruoli/permessi eccessivi assegnati alle funzioni."},
+{m:"Cloud",q:"The cloud metadata endpoint 169.254.169.254 is targeted via SSRF to:",o:["Reboot the host","Steal temporary instance credentials","Format disks","Change DNS"],a:1,e:"Via SSRF si raggiunge il metadata service per rubare credenziali temporanee dell'istanza (es. ruoli IAM)."},
+/* --- IoT / OT --- */
+{m:"IoT/OT",q:"MQTT is a lightweight IoT protocol based on:",o:["Request/response HTTP","Publish/subscribe via a broker","FTP","SMTP"],a:1,e:"MQTT usa un modello publish/subscribe con un broker: efficiente per dispositivi IoT a risorse limitate."},
+{m:"IoT/OT",q:"A replay attack on the CAN bus is possible because CAN frames:",o:["Are encrypted","Lack authentication, so captured frames can be resent","Use TLS","Have per-frame nonces"],a:1,e:"Il CAN bus non autentica i messaggi: ritrasmettere un frame valido ripete l'azione (replay)."},
+{m:"IoT/OT",q:"The OWASP IoT Top 10 lists as #1 risk:",o:["Weak, guessable or hardcoded passwords","Too much encryption","Excessive logging","Strong authentication"],a:1,e:"Le password deboli/di default/hardcoded sono il rischio IoT numero 1 (vedi Mirai)."},
+{m:"IoT/OT",q:"SCADA/ICS environments often use which insecure protocol?",o:["HTTPS","Modbus/DNP3 without authentication","SSH","Kerberos"],a:1,e:"Protocolli OT legacy come Modbus e DNP3 non hanno autenticazione/cifratura native."},
+/* --- Mobile --- */
+{m:"Mobile",q:"Rooting (Android) or jailbreaking (iOS) a device:",o:["Improves security","Removes OS restrictions, increasing attack surface","Encrypts storage","Disables apps"],a:1,e:"Root/jailbreak rimuove le restrizioni dell'OS, aumentando la superficie d'attacco e i rischi."},
+{m:"Mobile",q:"Which is a core Android app component?",o:["Servlet","Activity","Applet","Daemonset"],a:1,e:"I componenti Android sono Activity, Service, Broadcast Receiver e Content Provider."},
+{m:"Mobile",q:"An exposed Android Content Provider can lead to:",o:["Faster UI","Unauthorized data access/leakage between apps","Better battery","Stronger sandbox"],a:1,e:"Un Content Provider esportato senza permessi può esporre dati dell'app ad altre app."},
+{m:"Mobile",q:"The OWASP Mobile Top 10 #1 category is typically:",o:["Improper credential usage / platform usage","Too many icons","Large APK size","Dark mode"],a:0,e:"Le categorie principali riguardano uso improprio di credenziali/piattaforma e archiviazione insicura dei dati."},
+/* --- Scanning / Enum / porte (richiamo) --- */
+{m:"Scanning",q:"Nmap option -sV is used to:",o:["Ping sweep","Detect service and version","Spoof MAC","Fragment packets"],a:1,e:"-sV interroga i servizi per dedurne nome e versione (service/version detection)."},
+{m:"Scanning",q:"Nmap -sn performs:",o:["A full port scan","Host discovery only (no port scan)","UDP scan","OS detection"],a:1,e:"-sn fa solo host discovery (ping scan) senza scansionare le porte."},
+{m:"Scanning",q:"A FIN/NULL/Xmas scan is useful to:",o:["Scan Windows reliably","Evade some filters by probing with unusual flag combinations","Crack SSH","Flood the host"],a:1,e:"Questi scan usano combinazioni di flag anomale per eludere filtri (efficaci su stack conformi RFC 793, non su Windows)."},
+{m:"Enumeration",q:"Which port does LDAP use by default?",o:["53","389","445","3306"],a:1,e:"LDAP = TCP 389 (LDAPS 636)."},
+{m:"Enumeration",q:"Which port does Microsoft SQL Server use by default?",o:["1433","1521","3306","5432"],a:0,e:"MSSQL = 1433; Oracle 1521, MySQL 3306, PostgreSQL 5432."},
+{m:"Enumeration",q:"RPC/portmapper, key for NFS enumeration, listens on port:",o:["111","139","161","389"],a:0,e:"Il portmapper (rpcbind) è sulla porta 111; showmount/rpcinfo lo interrogano."},
+{m:"Reti & Porte",q:"Kerberos authentication uses which port?",o:["88","110","143","993"],a:0,e:"Kerberos = porta 88 (TCP/UDP), centrale negli attacchi AD (AS-REP, Kerberoasting)."},
+{m:"Reti & Porte",q:"RDP (Remote Desktop) listens on port:",o:["22","443","3389","5900"],a:2,e:"RDP = 3389; VNC 5900, SSH 22, HTTPS 443."},
+/* --- System hacking / AD (richiamo) --- */
+{m:"System Hacking",q:"A Golden Ticket is forged using the hash of which account?",o:["Administrator","krbtgt","Guest","the user"],a:1,e:"Il Golden Ticket forgia un TGT valido usando l'hash dell'account krbtgt: controllo quasi totale del dominio."},
+{m:"System Hacking",q:"Kerberoasting targets accounts that have:",o:["No password","A Service Principal Name (SPN)","Admin rights only","Disabled preauth"],a:1,e:"Kerberoasting richiede TGS per account con SPN; il ticket è cifrato con l'hash del servizio, crackabile offline."},
+{m:"System Hacking",q:"The Responder tool captures hashes by poisoning:",o:["ARP","LLMNR/NBT-NS/mDNS","DNS zone transfers","DHCP"],a:1,e:"Responder avvelena LLMNR/NBT-NS/mDNS per far autenticare le vittime verso l'attaccante e catturarne gli hash NetNTLM."},
+{m:"System Hacking",q:"Mimikatz is primarily used to:",o:["Scan ports","Dump credentials/tickets from Windows memory (LSASS)","Crack WPA2","Fuzz web apps"],a:1,e:"Mimikatz estrae password, hash e ticket Kerberos dalla memoria (LSASS) di Windows."},
+/* --- Social engineering (richiamo) --- */
+{m:"Social Eng",q:"A phishing attack delivered via SMS is called:",o:["Vishing","Smishing","Whaling","Pharming"],a:1,e:"Smishing = phishing via SMS; vishing via voce; whaling verso dirigenti; pharming reindirizza via DNS."},
+{m:"Social Eng",q:"The best defense against social engineering is:",o:["A stronger firewall","Security awareness training of users","Longer passwords only","More bandwidth"],a:1,e:"La difesa principale è la formazione/consapevolezza degli utenti, che sono il bersaglio."},
+/* --- Vulnerability / processo --- */
+{m:"Vuln Analysis",q:"A CVSS base score of 7.5 maps to which severity?",o:["Low","Medium","High","Critical"],a:2,e:"7.0-8.9 = High; 9.0-10.0 Critical; 4.0-6.9 Medium; 0.1-3.9 Low."},
+{m:"Vuln Analysis",q:"The correct order of the penetration testing phases is roughly:",o:["Reporting, Recon, Scanning, Exploit","Pre-engagement, Recon, Scanning, Exploitation, Post-exploitation, Reporting","Exploit, Recon, Reporting","Scanning, Reporting, Recon"],a:1,e:"Un pentest segue: accordi/scope, ricognizione, scanning, sfruttamento, post-sfruttamento e reportistica."},
+{m:"Vuln Analysis",q:"A 'false negative' in a scan is:",o:["A reported flaw that doesn't exist","A real flaw that was missed","A slow scan","A duplicate finding"],a:1,e:"Il falso negativo è una vulnerabilità reale non rilevata (più pericoloso del falso positivo)."},
+/* --- Footprinting (richiamo) --- */
+{m:"Footprinting",q:"Which Google dork finds login portals in the page title?",o:["inurl:admin","intitle:login","filetype:bak","site:gov"],a:1,e:"intitle:login cerca 'login' nel titolo delle pagine, utile per trovare portali di accesso."},
+{m:"Footprinting",q:"theHarvester is used to gather:",o:["Password hashes","Emails, subdomains and hosts from public sources","Firewall rules","Kernel modules"],a:1,e:"theHarvester raccoglie email, sottodomini e host da motori di ricerca e fonti OSINT."},
+/* --- Sniffing (richiamo) --- */
+{m:"Sniffing",q:"MAC flooding forces a switch to:",o:["Reboot","Fail-open and behave like a hub, flooding frames","Encrypt traffic","Block all ports"],a:1,e:"Riempita la CAM table, lo switch va in fail-open e inoltra i frame a tutte le porte (sniffing possibile)."},
+{m:"Sniffing",q:"Which protocol sends credentials in cleartext (prime sniffing target)?",o:["SSH","HTTPS","Telnet/FTP","SFTP"],a:2,e:"Telnet, FTP, HTTP, POP3 inviano credenziali in chiaro: facilmente catturabili con Wireshark."}
+];
+
 /* ========================= GENERATOR ========================= */
 function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 function pick3(pool,correct){
@@ -357,7 +452,7 @@ function validQ(q){
 }
 let BANK=[];
 (function build(){
-  const raw=[...CURATED,...AIQ,...PDFQ,...buildGenerated()];
+  const raw=[...CURATED,...AIQ,...PDFQ,...PDFQ2,...buildGenerated()];
   BANK=raw.filter(validQ);
   const dropped=raw.length-BANK.length;
   if(dropped>0) console.warn("Scartate "+dropped+" domande non valide (distrattori insufficienti).");
@@ -649,7 +744,7 @@ const LABS=[
 /* ========================= STATE ========================= */
 const LS="ceh_trainer_v2";
 let store=JSON.parse(localStorage.getItem(LS)||"{}");
-store.seen=store.seen||0; store.correct=store.correct||0;
+store.seen=store.seen||0; store.correct=store.correct||0; store.wrong=store.wrong||{};
 function save(){localStorage.setItem(LS,JSON.stringify(store));refreshStat();}
 function refreshStat(){
   document.getElementById('poolTag').textContent=BANK.length+" domande";
@@ -687,13 +782,16 @@ function drillMenu(){
     return `<div class="card mod" onclick="go('drill','${m}')"><h3>${m}</h3><div class="meta">${n} domande</div></div>`;}).join("");
   app.innerHTML=`<h2>Drill — allenamento a ciclo</h2>
     <p class="mut">Domande casuali infinite con feedback immediato. Scegli un'area o tutte.</p>
-    <div class="row" style="margin-bottom:14px"><button class="pri" onclick="go('drill','__ALL__')">🎲 Tutte le aree</button></div>
+    <div class="row" style="margin-bottom:14px"><button class="pri" onclick="go('drill','__ALL__')">🎲 Tutte le aree</button>
+      <button onclick="startWrong()">🔁 Ripassa i tuoi errori (${Object.keys(store.wrong).length})</button></div>
     <div class="grid">${cards}</div>`;
 }
 let D={m:"",q:null,answered:false};
+function startWrong(){const n=Object.keys(store.wrong).length;if(!n){alert('Nessun errore da ripassare: ottimo! 🎉');return;}go('drill','__WRONG__');}
 function drill(m){
   if(m) D.m=m; setNav('nQuiz');
-  const pool=D.m==='__ALL__'?BANK:BANK.filter(q=>q.m===D.m);
+  const pool=D.m==='__ALL__'?BANK:(D.m==='__WRONG__'?BANK.filter(q=>store.wrong[q.q]):BANK.filter(q=>q.m===D.m));
+  if(!pool.length){alert('Nessun errore da ripassare: ottimo! 🎉');return go('drillMenu');}
   D.q=pool[Math.floor(Math.random()*pool.length)]; D.answered=false;
   const q=D.q;
   app.innerHTML=`<div class="row"><a class="link" onclick="go('drillMenu')">← Aree</a><span class="spacer"></span><span class="pill">${q.m}</span></div>
@@ -706,7 +804,7 @@ function drill(m){
 }
 function dAns(k){
   if(D.answered)return; D.answered=true;
-  const q=D.q; store.seen++; if(k===q.a)store.correct++; save();
+  const q=D.q; store.seen++; if(k===q.a){store.correct++;delete store.wrong[q.q];}else{store.wrong[q.q]=1;} save();
   [...document.querySelectorAll('#opts .opt')].forEach(b=>{b.onclick=null;const i=+b.dataset.k;
     if(i===q.a)b.classList.add('correct'); if(i===k&&k!==q.a)b.classList.add('wrong');});
   document.getElementById('expl').innerHTML=`<div class="expl"><b>${k===q.a?'✅ Corretto':'❌ Errato'}</b> — Risposta: <b>${String.fromCharCode(65+q.a)}</b><br>${q.e}</div>`;
@@ -741,7 +839,7 @@ function renderExam(){
      </div></div>`;
 }
 function examFinish(){
-  let ok=0;const rows=EX.q.map((q,idx)=>{const p=EX.ans[idx];const good=p===q.a;if(good)ok++;
+  let ok=0;const rows=EX.q.map((q,idx)=>{const p=EX.ans[idx];const good=p===q.a;if(good){ok++;delete store.wrong[q.q];}else{store.wrong[q.q]=1;}
     return `<div class="step"><div><b>${idx+1}.</b> ${q.q}</div>
       <div style="margin-top:6px;font-size:13.5px"><span style="color:${good?'var(--ok)':'var(--bad)'}">Tua: ${p==null?'—':String.fromCharCode(65+p)}</span> · Corretta: <b>${String.fromCharCode(65+q.a)}</b></div>
       <div class="expl" style="margin-top:8px">${q.e}</div></div>`;}).join("");
