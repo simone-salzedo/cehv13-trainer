@@ -21,6 +21,14 @@ public class MainActivity extends Activity {
     s.setJavaScriptEnabled(true);
     s.setDomStorageEnabled(true);
     w.addJavascriptInterface(new Bridge(), "Android");
+    // Android 15 (targetSdk 35) disegna edge-to-edge: pad la WebView sotto barra di stato e nav.
+    w.setOnApplyWindowInsetsListener((v, insets) -> {
+      v.setPadding(insets.getSystemWindowInsetLeft(), insets.getSystemWindowInsetTop(),
+                   insets.getSystemWindowInsetRight(), insets.getSystemWindowInsetBottom());
+      return insets.consumeSystemWindowInsets();
+    });
+    getWindow().setStatusBarColor(0xFF0D1117);
+    getWindow().setNavigationBarColor(0xFF161B22);
     setContentView(w);
     w.loadUrl("file:///android_asset/index.html");
   }
